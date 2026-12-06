@@ -1,0 +1,3599 @@
+desc:Crush S3 (Tukan)
+
+slider1:0<-100,100,1>-1 Attack Style (%)
+slider2:1<0,1,1{OFF,Autogain}>-2 Gain Compensation
+slider3:0<-32,32.1>-3 Output (dB)
+slider4:0<-32,32,0.1>-4 Gain (dB)
+slider5:3<0,10,0.01>-5 Dist
+slider6:5<0,10,.01>-6 Harmonics
+slider7:0<0,10,0.01>-7 Clipper
+slider8:0<0,1,0.01>-8 HPF
+slider9:1<0,1,0.01>-9 LPF
+slider10:0<0,4,1{0 dB,6 dB,12 dB,18 dB,24 dB}>-10 HPF slope (dB/oct)
+slider11:0<0,4,1{0 dB,6 dB,12 dB,18 dB,24 dB}>-11 LPF slope (dB/oct)
+slider12:0<0,1,1>-12 Extend Lows
+slider13:0<0,1,1>-13 De Mud
+slider14:0<0,1,1>-14 De Harsh
+slider15:0<0,1,1>-15 Air
+slider16:1<0,1,1{OFF,ON}>-Saturation Bypass
+
+slider17:-60<-60,0,0.1>-Gate 1 Threshold (dB)
+slider18:0<0,1,1{Fast,Slow}>-Gate 1 Attack
+slider19:0<0,1,1{Fast,Slow}>-Gate 1 Release
+slider20:0<0,1,1{OFF,ON}>-Gate 1 Bypass
+slider21:-60<-60,0,0.1>-Gate 2 Threshold (dB)
+slider22:0<0,1,1{Fast,Slow}>-Gate 2 Attack
+slider23:0<0,1,1{Fast,Slow}>-Gate 1 Release
+slider24:0<0,1,1{OFF,ON}>-Gate 2 Bypass
+slider25:0<-24,24,.1>-In Gain (dB)
+slider26:0<0,10,.01>-Drive (%)
+slider27:0<-24,24,0.1>-Out Gain (dB)
+slider28:0<0,1,1{OFF,ON}>-Drive Bypass
+slider29:-80<-80,0,0.1>-Noise
+slider30:0<0,1,1{OFF,ON}>-Autoblack
+slider31:0<0,1,1{Mono,Stereo}>-Noisemode
+slider32:0<0,1,1{OFF,ON}>-Noise Bypass
+slider33:5<0,10,.001>-Phone Freq
+slider34:0<0,1,1{narrow,wide}>-Phone Mode
+slider35:50<0,100,1>-Phone Mix
+slider36:0<-25,25,0.1>-Phone Out Gain (dB)
+slider37:0<0,1,1{OFF,ON}>-Phone Bypass
+slider38:16<1,16,1>-Bit Reduction
+slider39:22050<100,22050,50>-Freq Reduction (Hz)
+slider40:0<0,1,1{OFF,ON}>-Digital Bypass
+
+slider41:0<0,1,1{Plugin on, Plugin Bypassed}>-General Bypass
+slider42:1<0,3,1{Off, 2x, 4x, 8x}>-Oversampling
+
+
+filename:0,S3GFX/satmetal.png
+filename:1,S3GFX/sat.png
+filename:2,S3GFX/satb.png
+filename:3,S3GFX/satbut.png
+filename:4,S3GFX/switch.png
+filename:5,S3GFX/ME.png
+filename:6,S3GFX/S3Buttong.png
+filename:7,S3GFX/S3LEDs.png
+filename:8,S3GFX/S2_logo.png
+filename:9,S3GFX/flat_blue.png
+filename:10,S3GFX/FairThresh.png
+filename:11,S3GFX/FairIngain.png
+filename:12,S3GFX/VariBack.png
+filename:13,S3GFX/124.png
+filename:14,S3GFX/90s_Lex.png
+
+import S3GFX/tk_lib 256_S3.jsfx-inc
+import S3GFX/svf_filter.jsfx-inc
+import S3GFX/firhalfband.jsfx-inc
+import S3GFX/st-oversampler.jsfx-inc
+
+options:no_meter
+options:gmem=TukanCrushS3
+
+in_pin:IN L
+in_pin:IN R
+out_pin:OUT L
+out_pin:OUT R
+
+@init
+
+ext_tail_size = -1;
+ext_nodenorm = 1;
+gfx_ext_retina = 1;
+gfx_clear=0;
+ext_noinit=1;
+gfx_clear=0;
+lastCap=1;
+mouse_wheel=1;
+is_recording = 0; is_playing = 0; is_stopped = 1;
+while_playing = 1; while_recording = 1; while_stopped = 1;
+Number_input = 0;
+number_input_raw = 0;
+number_input_use = 0;
+komma = 0;
+in_key = 0;
+number_input_x = 0;
+number_input_y=0;
+number_input_slider = 0;
+number_input_min=0;
+number_input_max=0;
+number_input_invalid = 0;
+number_input_sign=1;
+
+
+s2_numbers_of_sliders = 42;
+s2_numbers_of_generics = 10;
+group_generics =10; // memory point fuer group_generics[bis zu 200]
+sliders_old = group_generics + 200;
+generics_old = sliders_old + 256;
+
+new_memory_inx = generics_old + 210;
+Version = 1;
+tt_time = -1;
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+    function band_init()
+      instance (enabled, type, frequency, gain, q, filter, color) ( 
+      filter.svf_set_sample_rate(vsrate);
+      filter.svf_bypass();
+      //color.create_color(0,0,0);
+    
+      filter.a1 = filter.t_a1;
+      filter.a2 = filter.t_a2;
+      filter.a3 = filter.t_a3;
+    
+      filter.m0 = filter.t_m0;
+      filter.m1 = filter.t_m1;
+      filter.m2 = filter.t_m2;
+      filter.iter_t = 1.0;
+    );
+  
+  MAX_FREQ = 44100 / 2.0;
+  MIN_FREQ = 10;
+  FREQ_LOG_MAX = log(MAX_FREQ / MIN_FREQ);
+  
+    /*
+     * Convert slider % to frequency
+     */
+    function per_to_freq(x, range) (
+      MIN_FREQ * exp(FREQ_LOG_MAX * x / range);
+    );
+    /*
+     * Convert frequency to slider %
+     */
+    function freq_to_per(freq, range) (
+      range * log(freq / MIN_FREQ) / FREQ_LOG_MAX;
+    );
+    
+    
+    
+    
+    
+    
+    
+    
+    function saturator_dcBlocker () instance (otm1, itm1)
+    (
+    aab = srate/(srate*1.00008);
+    srate < 400000 ? aab = srate/(srate*1.0002);
+    srate < 200000 ? aab = srate/(srate*1.0003);
+    srate < 100000 ? aab = srate/(srate*1.0007);
+    srate < 50000 ? aab = srate/(srate*1.001);
+    
+    otm1=aab*otm1 + this - itm1; itm1=this; this=otm1;
+  
+    );
+    
+  
+  
+  function lerpx(a, b, scalar) (
+  (a + (b - a) * scalar);
+  );
+  
+  function minx(a, b) (
+  (a < b) ? ( a; );
+  b;
+  );
+  
+  function maxx(a, b) (
+  (a > b) ? ( a; );
+  b;
+  );
+  
+  function clamp(minx, maxx, value) (
+  (value < minx) ? (
+  minx;
+  ) : (value > maxx) ? (
+  maxx;
+  );
+  value;
+  );
+  
+  function zero_coeffs () instance (y0A, y0B, y1A, y1B, y2A, y2B, y3A, y3B, y4A, y4B, y5A, y5B, y6A, y6B, y7A, y7B) (
+  y0A = y1A = y2A = y3A = 0;
+  y4A = y5A = y6A = y7A = 0;
+  
+  y0B = y1B = y2B = y3B = 0;
+  y4B = y5B = y6B = y7B = 0;
+  );
+  
+  function saturate_sample_old (vspl0, vspl1) 
+  instance (Sample0, sample1, y0A, y0B, y1A, y1B, y2A, y2B, y3A, y3B, y4A, y4B, y5A, y5B, y6A, y6B, y7A, y7B
+  atttime attack sustain b1Env1 b1Env2 b1Env3 a0Env1 a0Env2 a0Env3
+  input hp_freq hp HPF_Slope driveHard driveHard_c driveSoft driveSoft_c symmetry lp_freq lp LPF_Slope
+  comp_add output outgain AutoGain low.on mud.on harsh.on air.on clip_L clip_R dist_l dist_r
+  sample0_old sample1_old
+  ) (
+  
+  
+  maxSpls = max(abs(vspl0),abs(vspl1));
+  env1 = sqrt(tmpEnv1 = a0Env1*maxSpls - b1Env1*tmpEnv1);
+  env2 = sqrt(tmpEnv2 = a0Env2*maxSpls - b1Env2*tmpEnv2);
+  env3 = sqrt(tmpEnv3 = a0Env3*maxSpls - b1Env3*tmpEnv3);
+  
+  gain = exp(log(max(env2/env1,1))*attack) * exp( log( max(env3/env1,1))*sustain);
+  
+  vspl0 *= gain;
+  vspl1 *= gain;
+  
+  
+  
+  sample0 = vspl0*input;
+  sample1 = vspl1*input;
+  
+  HPF_Slope > 0 ? (
+  sample0 -= y0A = sample0 + hp*(y0A - sample0);
+  sample1 -= y1A = sample1 + hp*(y1A - sample1);
+  HPF_Slope > 1 ? (
+  sample0 -= y2A = sample0 + hp*(y2A - sample0);
+  sample1 -= y3A = sample1 + hp*(y3A - sample1);
+  HPF_Slope > 2 ? (
+  sample0 -= y4A = sample0 + hp*(y4A - sample0);
+  sample1 -= y5A = sample1 + hp*(y5A - sample1);
+  HPF_Slope > 3 ? (
+  sample0 -= y6A = sample0 + hp*(y6A - sample0);
+  sample1 -= y7A = sample1 + hp*(y7A - sample1);
+  ))));
+  
+  // Left
+  
+  
+  // Hyperbolic soft clip distortion
+  (driveSoft > 1) ? (
+  sample0 = atan(sample0 * driveSoft);
+  sample0 = clamp(-1 + symmetry, symmetry, sample0);
+  );
+  
+  // Apply symmetry
+  (sample0 < 0) ? (
+  sample0 *= (1 - symmetry);
+  ):(
+  sample0 *= symmetry;
+  );
+  
+  dist_l = max(dist_l *(db2ratio(-80/vsrate)), abs(sample0 - vspl0*input));
+  
+  sample0 *= output;
+  
+  // Hard clip distortion
+  sample0_old = sample0;
+  (driveHard < 1) ? (
+  //sample0 = clamp(-1, 1, sample0 * driveHard);
+  sample0 = min(drivehard,max(-driveHard,sample0));
+  );
+  clip_L = sample0_old == sample0 ? max(0, clip_L - (4/vsrate)) : 1;
+  
+  // Right
+  
+  
+  // Hyperbolic soft clip distortion
+  (driveSoft > 1) ? (
+  sample1 = atan(sample1 * driveSoft);
+  sample1 = clamp(-1 + symmetry, symmetry, sample1);
+  );
+  
+  // Apply symmetry
+  (sample1 < 0) ? (
+  sample1 *= (1 - symmetry);
+  ):(
+  sample1 *= symmetry;
+  );
+  dist_r = max(dist_r  *(db2ratio(-80/vsrate)), abs(sample1 - vspl1*input));
+  sample1 *= output;
+  // Hard clip distortion
+  sample1_old = sample1;
+  (driveHard < 1) ? (
+  //sample1 = clamp(-1, 1, sample1 * driveHard);
+  sample1 = min(drivehard,max(-driveHard,sample1));
+  );
+  clip_R = sample1_old == sample1 ? max(0, clip_R - (4/vsrate)) : 1;
+  
+  
+  LPF_Slope > 0 ? (
+  sample0 = y0B = sample0 + lp*(y0B - sample0);
+  sample1 = y1B = sample1 + lp*(y1B - sample1);
+  LPF_Slope > 1 ? (
+  sample0 = y2B = sample0 + lp*(y2B - sample0);
+  sample1 = y3B = sample1 + lp*(y3B - sample1);
+  LPF_Slope > 2 ? (
+  sample0 = y4B = sample0 + lp*(y4B - sample0);
+  sample1 = y5B = sample1 + lp*(y5B - sample1);
+  LPF_Slope > 3 ? (
+  sample0 = y6B = sample0 + lp*(y6B - sample0);
+  sample1 = y7B = sample1 + lp*(y7B - sample1);
+  ))));
+  
+  this.vspl0 = sample0;
+  this.vspl1 = sample1;
+  );
+  
+  
+  
+  function saturate_sample (vspl0, vspl1) 
+  instance (Sample0, sample1, y0A, y0B, y1A, y1B, y2A, y2B, y3A, y3B, y4A, y4B, y5A, y5B, y6A, y6B, y7A, y7B
+  atttime attack sustain b1Env1 b1Env2 b1Env3 a0Env1 a0Env2 a0Env3
+  input hp_freq hp HPF_Slope driveHard driveHard_c driveSoft driveSoft_c symmetry lp_freq lp LPF_Slope
+  comp_add output outgain AutoGain low.on mud.on harsh.on air.on clip_L clip_R dist_l dist_r
+  sample0_old sample1_old
+  ) (
+  
+  
+  maxSpls = max(abs(vspl0),abs(vspl1));
+  env1 = sqrt(tmpEnv1 = a0Env1*maxSpls - b1Env1*tmpEnv1);
+  env2 = sqrt(tmpEnv2 = a0Env2*maxSpls - b1Env2*tmpEnv2);
+  env3 = sqrt(tmpEnv3 = a0Env3*maxSpls - b1Env3*tmpEnv3);
+  
+  gain = exp(log(max(env2/env1,1))*attack) * exp( log( max(env3/env1,1))*sustain);
+  
+  vspl0 *= gain;
+  vspl1 *= gain;
+  
+  
+  
+  sample0 = vspl0*input;
+  sample1 = vspl1*input;
+  
+  HPF_Slope > 0 ? (
+  sample0 -= y0A = sample0 + hp*(y0A - sample0);
+  sample1 -= y1A = sample1 + hp*(y1A - sample1);
+  HPF_Slope > 1 ? (
+  sample0 -= y2A = sample0 + hp*(y2A - sample0);
+  sample1 -= y3A = sample1 + hp*(y3A - sample1);
+  HPF_Slope > 2 ? (
+  sample0 -= y4A = sample0 + hp*(y4A - sample0);
+  sample1 -= y5A = sample1 + hp*(y5A - sample1);
+  HPF_Slope > 3 ? (
+  sample0 -= y6A = sample0 + hp*(y6A - sample0);
+  sample1 -= y7A = sample1 + hp*(y7A - sample1);
+  ))));
+  
+  // Left
+  
+  
+  // Hyperbolic soft clip distortion
+  (driveSoft > 1) ? (
+    drive_amt = min((driveSoft - 1) * 0.16, 0.6);
+    even_wave = sample0 + (drive_amt * (sample0 * sample0));
+    odd_wave = atan(sample0 * driveSoft) / driveSoft;
+    sample0 = even_wave * (1.0 - symmetry) + odd_wave * symmetry;
+  );
+  
+  dist_l = max(dist_l *(db2ratio(-80/vsrate)), abs(sample0 - vspl0*input));
+  
+  sample0 *= output;
+  
+  // Hard clip distortion
+  sample0_old = sample0;
+  //(driveHard < 1) ? (
+  //sample0 = clamp(-1, 1, sample0 * driveHard);
+  sample0 = min(drivehard,max(-driveHard,sample0));
+  //);
+  clip_L = sample0_old == sample0 ? max(0, clip_L - (4/vsrate)) : 1;
+  
+  // Right
+  
+  
+  // Hyperbolic soft clip distortion
+  (driveSoft > 1) ? (
+    drive_amt = min((driveSoft - 1) * 0.16, 0.6);
+    even_wave = sample1 + (drive_amt * (sample1 * sample1));
+    odd_wave = atan(sample1 * driveSoft) / driveSoft;
+    sample1 = even_wave * (1.0 - symmetry) + odd_wave * symmetry;
+  );
+  dist_r = max(dist_r  *(db2ratio(-80/vsrate)), abs(sample1 - vspl1*input));
+  sample1 *= output;
+  // Hard clip distortion
+  sample1_old = sample1;
+  //(driveHard < 1) ? (
+  //sample1 = clamp(-1, 1, sample1 * driveHard);
+  sample1 = min(drivehard,max(-driveHard,sample1));
+  //);
+  clip_R = sample1_old == sample1 ? max(0, clip_R - (4/vsrate)) : 1;
+  
+  
+  LPF_Slope > 0 ? (
+  sample0 = y0B = sample0 + lp*(y0B - sample0);
+  sample1 = y1B = sample1 + lp*(y1B - sample1);
+  LPF_Slope > 1 ? (
+  sample0 = y2B = sample0 + lp*(y2B - sample0);
+  sample1 = y3B = sample1 + lp*(y3B - sample1);
+  LPF_Slope > 2 ? (
+  sample0 = y4B = sample0 + lp*(y4B - sample0);
+  sample1 = y5B = sample1 + lp*(y5B - sample1);
+  LPF_Slope > 3 ? (
+  sample0 = y6B = sample0 + lp*(y6B - sample0);
+  sample1 = y7B = sample1 + lp*(y7B - sample1);
+  ))));
+  
+  this.vspl0 = sample0;
+  this.vspl1 = sample1;
+  );
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  function saturator_do () 
+  instance (
+  atttime attack sustain b1Env1 b1Env2 b1Env3 a0Env1 a0Env2 a0Env3
+  input hp_freq hp HPF_Slope driveHard driveHard_c driveSoft driveSoft_c symmetry lp_freq lp LPF_Slope
+  comp_add output outgain AutoGain low.on mud.on harsh.on air.on clip_L clip_R dist_l dist_r
+  )
+  (
+  OS == 1 ? (
+    this.saturate_sample(spl0, spl1);
+    spl0 = this.vspl0;
+    spl1 = this.vspl1;
+    spl0 *= outgain;
+    spl1 *= outgain;
+    this.low.on ? (
+      spl0 = this.low.filter.svf_svf0(spl0);
+      spl1 = this.low.filter.svf_svf1(spl1);
+    );
+    this.mud.on ? (
+      spl0 = this.mud.filter.svf_svf0(spl0);
+      spl1 = this.mud.filter.svf_svf1(spl1);
+    );
+    this.harsh.on ? (
+      spl0 = this.harsh.filter.svf_svf0(spl0);
+      spl1 = this.harsh.filter.svf_svf1(spl1);
+    );
+    this.air.on ? (
+      spl0 = this.air.filter.svf_svf0(spl0);
+      spl1 = this.air.filter.svf_svf1(spl1);
+    );
+  ): OS == 2 ? (
+    this.saturate_sample(os0.y1, os1.y1);
+    os0.y1 = this.vspl0*outgain;
+    os1.y1 = this.vspl1*outgain;
+    this.saturate_sample(os0.y0, os1.y0);
+    os0.y0 = this.vspl0*outgain;
+    os1.y0 = this.vspl1*outgain;
+    this.low.on ? (
+      os0.y1 = this.low.filter.svf_svf0(os0.y1);
+      os0.y0 = this.low.filter.svf_svf0(os0.y0);
+      os1.y1 = this.low.filter.svf_svf1(os1.y1);
+      os1.y0 = this.low.filter.svf_svf1(os1.y0);
+    );
+    this.mud.on ? (
+      os0.y1 = this.mud.filter.svf_svf0(os0.y1);
+      os0.y0 = this.mud.filter.svf_svf0(os0.y0);
+      os1.y1 = this.mud.filter.svf_svf1(os1.y1);
+      os1.y0 = this.mud.filter.svf_svf1(os1.y0);
+    );
+    this.harsh.on ? (
+      os0.y1 = this.harsh.filter.svf_svf0(os0.y1);
+      os0.y0 = this.harsh.filter.svf_svf0(os0.y0);
+      os1.y1 = this.harsh.filter.svf_svf1(os1.y1);
+      os1.y0 = this.harsh.filter.svf_svf1(os1.y0);
+    );
+    this.air.on ? (
+      os0.y1 = this.air.filter.svf_svf0(os0.y1);
+      os0.y0 = this.air.filter.svf_svf0(os0.y0);
+      os1.y1 = this.air.filter.svf_svf1(os1.y1);
+      os1.y0 = this.air.filter.svf_svf1(os1.y0);
+    );
+  ): OS == 4 ? (
+    this.saturate_sample(os0.y3, os1.y3);
+    os0.y3 = this.vspl0*outgain;
+    os1.y3 = this.vspl1*outgain;
+    this.saturate_sample(os0.y2, os1.y2);
+    os0.y2 = this.vspl0*outgain;
+    os1.y2 = this.vspl1*outgain;
+    this.saturate_sample(os0.y1, os1.y1);
+    os0.y1 = this.vspl0*outgain;
+    os1.y1 = this.vspl1*outgain;
+    this.saturate_sample(os0.y0, os1.y0);
+    os0.y0 = this.vspl0*outgain;
+    os1.y0 = this.vspl1*outgain;
+    this.low.on ? (
+      os0.y3 = this.low.filter.svf_svf0(os0.y3);
+      os0.y2 = this.low.filter.svf_svf0(os0.y2);
+      os0.y1 = this.low.filter.svf_svf0(os0.y1);
+      os0.y0 = this.low.filter.svf_svf0(os0.y0);
+      os1.y3 = this.low.filter.svf_svf1(os1.y3);
+      os1.y2 = this.low.filter.svf_svf1(os1.y2);
+      os1.y1 = this.low.filter.svf_svf1(os1.y1);
+      os1.y0 = this.low.filter.svf_svf1(os1.y0);
+    );
+    this.mud.on ? (
+      os0.y3 = this.mud.filter.svf_svf0(os0.y3);
+      os0.y2 = this.mud.filter.svf_svf0(os0.y2);
+      os0.y1 = this.mud.filter.svf_svf0(os0.y1);
+      os0.y0 = this.mud.filter.svf_svf0(os0.y0);
+      os1.y3 = this.mud.filter.svf_svf1(os1.y3);
+      os1.y2 = this.mud.filter.svf_svf1(os1.y2);
+      os1.y1 = this.mud.filter.svf_svf1(os1.y1);
+      os1.y0 = this.mud.filter.svf_svf1(os1.y0);
+    );
+    this.harsh.on ? (
+      os0.y3 = this.harsh.filter.svf_svf0(os0.y3);
+      os0.y2 = this.harsh.filter.svf_svf0(os0.y2);
+      os0.y1 = this.harsh.filter.svf_svf0(os0.y1);
+      os0.y0 = this.harsh.filter.svf_svf0(os0.y0);
+      os1.y3 = this.harsh.filter.svf_svf1(os1.y3);
+      os1.y2 = this.harsh.filter.svf_svf1(os1.y2);
+      os1.y1 = this.harsh.filter.svf_svf1(os1.y1);
+      os1.y0 = this.harsh.filter.svf_svf1(os1.y0);
+    );
+    this.air.on ? (
+      os0.y3 = this.air.filter.svf_svf0(os0.y3);
+      os0.y2 = this.air.filter.svf_svf0(os0.y2);
+      os0.y1 = this.air.filter.svf_svf0(os0.y1);
+      os0.y0 = this.air.filter.svf_svf0(os0.y0);
+      os1.y3 = this.air.filter.svf_svf1(os1.y3);
+      os1.y2 = this.air.filter.svf_svf1(os1.y2);
+      os1.y1 = this.air.filter.svf_svf1(os1.y1);
+      os1.y0 = this.air.filter.svf_svf1(os1.y0);
+    );
+  ): OS == 8 ? (
+    this.saturate_sample(os0.y7, os1.y7);
+    os0.y7 = this.vspl0*outgain;
+    os1.y7 = this.vspl1*outgain;
+    this.saturate_sample(os0.y6, os1.y6);
+    os0.y6 = this.vspl0*outgain;
+    os1.y6 = this.vspl1*outgain;
+    this.saturate_sample(os0.y5, os1.y5);
+    os0.y5 = this.vspl0*outgain;
+    os1.y5 = this.vspl1*outgain;
+    this.saturate_sample(os0.y4, os1.y4);
+    os0.y4 = this.vspl0*outgain;
+    os1.y4 = this.vspl1*outgain;
+    this.saturate_sample(os0.y3, os1.y3);
+    os0.y3 = this.vspl0*outgain;
+    os1.y3 = this.vspl1*outgain;
+    this.saturate_sample(os0.y2, os1.y2);
+    os0.y2 = this.vspl0*outgain;
+    os1.y2 = this.vspl1*outgain;
+    this.saturate_sample(os0.y1, os1.y1);
+    os0.y1 = this.vspl0*outgain;
+    os1.y1 = this.vspl1*outgain;
+    this.saturate_sample(os0.y0, os1.y0);
+    os0.y0 = this.vspl0*outgain;
+    os1.y0 = this.vspl1*outgain;
+    this.low.on ? (
+      os0.y7 = this.low.filter.svf_svf0(os0.y7);
+      os0.y6 = this.low.filter.svf_svf0(os0.y6);
+      os0.y5 = this.low.filter.svf_svf0(os0.y5);
+      os0.y4 = this.low.filter.svf_svf0(os0.y4);
+      os0.y3 = this.low.filter.svf_svf0(os0.y3);
+      os0.y2 = this.low.filter.svf_svf0(os0.y2);
+      os0.y1 = this.low.filter.svf_svf0(os0.y1);
+      os0.y0 = this.low.filter.svf_svf0(os0.y0);
+      os1.y7 = this.low.filter.svf_svf1(os1.y7);
+      os1.y6 = this.low.filter.svf_svf1(os1.y6);
+      os1.y5 = this.low.filter.svf_svf1(os1.y5);
+      os1.y4 = this.low.filter.svf_svf1(os1.y4);
+      os1.y3 = this.low.filter.svf_svf1(os1.y3);
+      os1.y2 = this.low.filter.svf_svf1(os1.y2);
+      os1.y1 = this.low.filter.svf_svf1(os1.y1);
+      os1.y0 = this.low.filter.svf_svf1(os1.y0);
+    );
+    this.mud.on ? (
+      os0.y7 = this.mud.filter.svf_svf0(os0.y7);
+      os0.y6 = this.mud.filter.svf_svf0(os0.y6);
+      os0.y5 = this.mud.filter.svf_svf0(os0.y5);
+      os0.y4 = this.mud.filter.svf_svf0(os0.y4);
+      os0.y3 = this.mud.filter.svf_svf0(os0.y3);
+      os0.y2 = this.mud.filter.svf_svf0(os0.y2);
+      os0.y1 = this.mud.filter.svf_svf0(os0.y1);
+      os0.y0 = this.mud.filter.svf_svf0(os0.y0);
+      os1.y7 = this.mud.filter.svf_svf1(os1.y7);
+      os1.y6 = this.mud.filter.svf_svf1(os1.y6);
+      os1.y5 = this.mud.filter.svf_svf1(os1.y5);
+      os1.y4 = this.mud.filter.svf_svf1(os1.y4);
+      os1.y3 = this.mud.filter.svf_svf1(os1.y3);
+      os1.y2 = this.mud.filter.svf_svf1(os1.y2);
+      os1.y1 = this.mud.filter.svf_svf1(os1.y1);
+      os1.y0 = this.mud.filter.svf_svf1(os1.y0);
+    );
+    this.harsh.on ? (
+      os0.y7 = this.harsh.filter.svf_svf0(os0.y7);
+      os0.y6 = this.harsh.filter.svf_svf0(os0.y6);
+      os0.y5 = this.harsh.filter.svf_svf0(os0.y5);
+      os0.y4 = this.harsh.filter.svf_svf0(os0.y4);
+      os0.y3 = this.harsh.filter.svf_svf0(os0.y3);
+      os0.y2 = this.harsh.filter.svf_svf0(os0.y2);
+      os0.y1 = this.harsh.filter.svf_svf0(os0.y1);
+      os0.y0 = this.harsh.filter.svf_svf0(os0.y0);
+      os1.y7 = this.harsh.filter.svf_svf1(os1.y7);
+      os1.y6 = this.harsh.filter.svf_svf1(os1.y6);
+      os1.y5 = this.harsh.filter.svf_svf1(os1.y5);
+      os1.y4 = this.harsh.filter.svf_svf1(os1.y4);
+      os1.y3 = this.harsh.filter.svf_svf1(os1.y3);
+      os1.y2 = this.harsh.filter.svf_svf1(os1.y2);
+      os1.y1 = this.harsh.filter.svf_svf1(os1.y1);
+      os1.y0 = this.harsh.filter.svf_svf1(os1.y0);
+    );
+    this.air.on ? (
+      os0.y7 = this.air.filter.svf_svf0(os0.y7);
+      os0.y6 = this.air.filter.svf_svf0(os0.y6);
+      os0.y5 = this.air.filter.svf_svf0(os0.y5);
+      os0.y4 = this.air.filter.svf_svf0(os0.y4);
+      os0.y3 = this.air.filter.svf_svf0(os0.y3);
+      os0.y2 = this.air.filter.svf_svf0(os0.y2);
+      os0.y1 = this.air.filter.svf_svf0(os0.y1);
+      os0.y0 = this.air.filter.svf_svf0(os0.y0);
+      os1.y7 = this.air.filter.svf_svf1(os1.y7);
+      os1.y6 = this.air.filter.svf_svf1(os1.y6);
+      os1.y5 = this.air.filter.svf_svf1(os1.y5);
+      os1.y4 = this.air.filter.svf_svf1(os1.y4);
+      os1.y3 = this.air.filter.svf_svf1(os1.y3);
+      os1.y2 = this.air.filter.svf_svf1(os1.y2);
+      os1.y1 = this.air.filter.svf_svf1(os1.y1);
+      os1.y0 = this.air.filter.svf_svf1(os1.y0);
+    );
+  );
+);
+  
+  // slider1, slider2, slider3, slider4, slider8, slider7, slider5, slider6, slider9, slider10, slider11, slider12, slider13, slider14, slider15
+  function saturator_parameters (attack_ autogain_ outgain_ gain_ HPF_ drivehard_ drivesoft_ symmetry_ lp_freq_ hpf_slope_ lpf_slope_ low_on mud_on harsh_on air_on) 
+  instance (
+  atttime attack sustain b1Env1 b1Env2 b1Env3 a0Env1 a0Env2 a0Env3
+  input hp_freq hp HPF_Slope driveHard driveHard_c driveSoft driveSoft_c symmetry lp_freq lp LPF_Slope
+  comp_add output outgain AutoGain low.on mud.on harsh.on air.on
+  )
+  (
+  
+  atttime = 100/((45)/17);
+  
+  b1Env1 = -exp(-atttime / vsrate ); //-30
+  a0Env1 = 1.0 + b1Env1;
+  b1Env2 = -exp(-1250 / vsrate ); //-1250
+  a0Env2 = 1.0 + b1Env2;
+  b1Env3 = -exp(-3 / vsrate );
+  a0Env3 = 1.0 + b1Env3;
+  
+  attack=attack_/200;
+  sustain=0;//slider3/50;;
+  
+  
+  
+  input = 10^(gain_/20);
+  hp_freq = 20+(HPF_^2)*480;
+  hp = exp(-$pi*HP_Freq/vsrate);
+  driveHard = 1/(10^((24*drivehard_/10)/20));
+  driveSoft = 10^(((24*drivesoft_/10)+0.1)/20);
+  driveHard_c = 0;//-slider8;
+  driveSoft_c = ratio2db(atan(drivesoft*input));
+  
+  //Old symmetry = ((symmetry_*5)+150)/300;
+  symmetry = symmetry_/10;
+  lp_freq = 6000+(lp_freq_ ^2)*30000;
+  lp = exp(-$pi*LP_freq/vsrate);
+  
+  
+  autogain_ == 1 ? (
+  drivesoft_c > 1 ? comp_add = -drivesoft_c * 2.5 - 0.1*symmetry_ * drivesoft_c * 1.33 : 
+  drivesoft_c > 0 ? comp_add = -drivesoft_c * 2.5 - 0.1*symmetry_ * drivesoft_c * 1.33
+  : comp_add = 0;
+  
+  output = db2ratio(6-drivesoft_c+comp_add);//10^(slider4/20);
+  AutoGain = 1;
+  ):(
+  output = 1;
+  autogain = 0;
+  );
+  
+  HPF_Slope = hpf_slope_;
+  LPF_Slope = lpf_slope_;
+  
+  outgain = db2ratio(outgain_);
+  
+  
+  ONE_OVER_SAMPLE_RATE = 1.0 / vsrate;
+  Low.on = low_on;
+  //this.Low_L.setfilter(5, 30, 0.5, 3.3);
+  //this.Low_R.setfilter(5, 30, 0.5, 3.3);
+  this.low.band_init();
+  this.low.filter.svf_eq(30, 0.5, db_to_gain(3.3));
+  this.low.filter.svf_set_to_target();
+    
+  mud.on = mud_on;
+  //this.mud_L.setfilter(5, 283, 0.8, -2.7);
+  //this.mud_R.setfilter(5, 283, 0.8, -2.7);
+  this.mud.band_init();
+  this.mud.filter.svf_eq(283, 0.8, db_to_gain(-2.7));
+  this.mud.filter.svf_set_to_target();
+  
+  harsh.on = harsh_on;
+  //this.harsh_L.setfilter(5, 3780, 1.4, -3.4);
+  //this.harsh_R.setfilter(5, 3780, 1.4, -3.4);
+  this.harsh.band_init();
+  this.harsh.filter.svf_eq(3780, 1.4, db_to_gain(-3.4));
+  this.harsh.filter.svf_set_to_target();
+  
+  air.on = air_on;
+  //this.air_L.setfilter(5, 18000, 0.5, 5.3);
+  //this.air_R.setfilter(5, 18000, 0.5, 5.3);
+  this.air.band_init();
+  this.air.filter.svf_eq(18000, 0.4, db_to_gain(5.3));
+  this.air.filter.svf_set_to_target();
+  
+  );
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  function Degrade_distortion_Parameters (ingain_, drive_, outgain_) (
+      this.dist_in_Gain = db2ratio(ingain_);
+      this.dist_out_Gain = db2ratio(outgain_);
+      this.drive = max(min((drive_*0.01),0.99),0);
+      this.kdrive = 2*this.drive/(1-this.drive);
+  );
+  
+  function Degrade_Distortion_do (InL InR) (
+      ////////////////////////////// SATURATION
+            InL *= this.dist_in_Gain;
+            InR *= this.dist_in_Gain;
+            InL = min(1,max(-1,InL));
+            InR = min(1,max(-1,InR));
+                ///////////////////////// ONLY GFX CODE /////////////////////////
+                InL == 1 || InL == -1 || InR == 1 || InR == -1 ? this.dist_in_clips = srate/5;
+                this.dist_in_clips = max(this.dist_in_clips -1, 0);
+                ///////////////////////// ONLY GFX CODE /////////////////////////
+            InL = (1+this.kdrive)*(InL)/(1+this.kdrive*abs(InL));
+            InR = (1+this.kdrive)*(InR)/(1+this.kdrive*abs(InR));
+            InL *= this.dist_out_Gain;
+            InR *= this.dist_out_Gain;
+            this.outL = InL = min(1,max(-1,InL));
+            this.outR = InR = min(1,max(-1,InR));
+                ///////////////////////// ONLY GFX CODE /////////////////////////
+                InL >= 1 || InL <= -1 || InR >= 1 || InR <= -1 ? this.dist_out_clips = srate/5;
+                this.dist_out_clips = max(this.dist_out_clips -1, 0);
+                ///////////////////////// ONLY GFX CODE /////////////////////////
+      ////////////////////////////// SATURATION
+  );
+  
+  
+  
+  
+  
+  
+  
+  
+  function Degrade_Gate_Parameters (Threshold_, Slow_Attack_, Slow_release_) (
+      threshold_ > -60 ? this.On = 1 : this.On = 0;
+      this.threshold = 10^(Threshold_/20);
+      Slow_Attack_ == 0 ? this.attack = exp(-1/(1/1000*vsrate)) : this.attack = exp(-1/(15/1000*vsrate));
+      Slow_release_ == 0 ? this.release = exp(-1/(30/1000*vsrate)) : this.release = exp(-1/(450/1000*vsrate));
+      this.envelope_decay = exp(-1/(50/1000*vsrate));
+  );
+  
+  function Degrade_Gate_do (inL, InR) local (det env transfer_gain) (
+      /////////////////////////////// IN GATE
+            this.on ? (
+            det = max(abs(InL),abs(InR));
+            det += 0.000000000001;
+            env = det >= env ? det : det+this.envelope_decay*(env-det);
+            transfer_gain = env > this.threshold ? pow(env,0):0;
+            this.gain = transfer_gain > this.gain ? transfer_gain+this.attack*(this.gain-transfer_gain) : transfer_gain+this.release*(this.gain-transfer_gain);
+            this.outL = inL * this.gain;
+            this.outR = inR * this.gain;
+            ):(
+            this.outL = inL;
+            this.outR = inR;
+            this.gain = 0;
+            );
+      /////////////////////////////// IN GATE
+  );
+  
+  
+  
+  function Degrade_Noise_Parameters (noisefloor_, Autoblack_, Stereo_) (
+      this.noisefloor = db2ratio(noisefloor_);
+      noisefloor_ <= -80 ? this.noisefloor = 0;
+      this.noise_Autoblack = Autoblack_;
+      this.noise_stereo = Stereo_;
+  );
+  
+  
+  function Degrade_Noise_do (InL InR) local (NoiseL NoiseR) (
+      ////////////////////////////// NOISE
+              ((this.noise_Autoblack && (InL || InR)) || !this.noise_Autoblack) && this.noisefloor ? (
+              noiseL = rand(2)-1;
+              this.noise_stereo ? noiseR = rand(2)-1 : noiseR = noiseL;
+              this.outL = InL + noiseL * this.noisefloor;
+              this.outR = inR + noiseR * this.noisefloor;
+              ):(
+              this.outL = inL;
+              this.outR = inR;  
+              );
+      ////////////////////////////// NOISE
+  );
+  
+  
+  
+ 
+  function Degrade_Phone_Parameters(Freq_, Q_, Mix_, output_) (
+          this.fil_q = Q_ ? 4 : 6.3;
+          this.fil_gain = 0;
+          this.fil_type = 3;
+          this.wah_boost = db2ratio(26);
+          this.fil_freq = 5.4+Freq_/5;
+          this.fil_freq = per_to_freq(this.Fil_freq*10,100); //MIN_FREQ = 10;
+          this.wet = Mix_/100; this.dry = 1-this.wet;
+          this.outgain = db2ratio(output_);
+          
+          this.phone.band_init();
+          this.phone.filter.svf_bp2(this.fil_freq, this.fil_q);
+          this.phone.filter.svf_set_to_target();
+  );
+  
+  
+  function Degrade_phone_do(InL InR) local(inlf inrf) (
+        //this.Lfilter.setfilter(this.fil_type, this.Fil_freq, this.fil_q, this.fil_gain);
+        //this.Rfilter.setfilter(this.fil_type, this.Fil_freq, this.fil_q, this.fil_gain);
+        InLf = this.phone.filter.svf_svf1(InL);
+        InRf = this.phone.filter.svf_svf1(InR);
+        this.outL = this.outgain*(this.dry*InL+this.wet*this.wah_boost*inLf);
+        this.outR = this.outgain*(this.dry*InR+this.wet*this.wah_boost*inRf);
+        this.outL = max(-0.98,min(0.98, this.outL));
+        this.outL = max(-0.98,min(0.98, this.outL));
+  );
+ 
+  
+  function Degrade_Digital_parameters(bit_ Nyq_) (
+      this.crushbit = !(bit_==16);
+      this.crushstep = 1/2^(floor(bit_));
+      this.crushfreq = !(Nyq_>=22050);
+      this.normfreq = (floor(Nyq_)/vsrate);
+  );
+  
+  function Degrade_Digital_do(inputA inputB) (
+  
+        this.phasorA = this.phasorA+this.normfreq;
+        (this.phasorA >= 1) ? (
+        this.phasorA = this.phasorA - 1;
+        this.lastA = this.crushstep * floor( inputA/this.crushstep + 0.5 );
+        );
+        
+        this.phasorB = this.phasorB+this.normfreq;
+        (this.phasorB >= 1) ? (
+        this.phasorB = this.phasorB - 1;
+        this.lastB = this.crushstep * floor( inputB/this.crushstep + 0.5 );
+        );
+  
+        !this.crushbit && !this.crushfreq ? (
+        this.fa = inputA;
+        this.fb = inputB;
+        ):(
+        this.fa = this.lastA;//this.fa + ((this.lastA-this.inputA) + this.inputA - this.fa);
+        this.fb = this.lastB;//this.fb + ((this.lastB-this.inputB) + this.inputB - this.fb);
+        );
+        
+        this.outL = this.fa;
+        this.outR = this.fb;
+  );
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+ 
+  Modul1 = 2;
+  Modul2 = 1;
+  Modul3 = 7;
+  Modul4 = 4;
+  Modul5 = 5;
+  Modul6 = 6;
+  Modul7 = 3;
+  Modul8 = 8;
+  Modul9 = 9;
+  Modul10= 10;
+  
+
+  last_clicked_slot = 2;
+  startslot = -1;
+  
+function initialize_everything() (
+  
+  generics_push(1, Modul1);
+  generics_push(2, Modul2);
+  generics_push(3, Modul3);
+  generics_push(4, Modul4);
+  generics_push(5, Modul5);
+  generics_push(6, Modul6);
+  generics_push(7, Modul7);
+  generics_push(8, Modul8);
+  generics_push(9, Modul9);
+  generics_push(10, Modul10);
+
+  sataturation.zero_coeffs();
+  
+  Gate1L.inmeter.S2_meter_fallback = 40;
+  Gate1R.inmeter.S2_meter_fallback = 40;
+  Gate1L.Outmeter.S2_meter_fallback = 40;
+  Gate1R.Outmeter.S2_meter_fallback = 40;
+  Gate2L.inmeter.S2_meter_fallback = 40;
+  Gate2R.inmeter.S2_meter_fallback = 40;
+  Gate2L.Outmeter.S2_meter_fallback = 40;
+  Gate2R.Outmeter.S2_meter_fallback = 40;
+  Drive.meter.S2_meter_fallback = 10;
+  
+  caller = 1;
+);
+
+initialize_everything();
+
+
+
+
+
+
+
+
+
+
+Function all_boundaries() (
+
+sat_HPF.parameter_config    (8,       0,       0,       1,      47+150,  275, 140, 101,    1,       1);
+sat_LPF.parameter_config    (9,       1,       0,       1,     167+150 ,  275, 140, 101,    1,      1);
+sat_InGain.parameter_config (4,       0,      -32,       32,   320+150,  165, 280, 101,    1,       2);
+sat_Style.parameter_config  (1,       0,     -100,      100,   500+150,  275+5, 140, 101,    1,       1);
+sat_Odds.parameter_config   (6,       5,        0,      10,    500+150,  175+5, 140, 101,    1,       1);
+sat_Soft.parameter_config   (5,       3,        0,      10,    500+150,   75+5, 140, 101,    1,       1);
+sat_Hard.parameter_config   (7,       0,     0,      10,    670+150,  75+5, 140, 101,    1,       1);
+sat_OutGain.parameter_config(3,       0,      -32,       32,    840+150,  165, 280, 101,    1,       2);
+Gate_Threshold.parameter_config     (17,       -60,      -60,    0,    300,   120,  160, 140,    0.85,  9);
+Gate_Threshold.parameter_boundaries();
+Gate_Threshold.parameter_config     (21,       -60,      -60,    0,    300,   120,  160, 140,    0.85,  9);
+Drive_InGain.parameter_config     (25,       0,        -24,    24,    200,  97, 200,    200,    1.2,       11);
+Drive_Drive.parameter_config      (26,       0,          0,    10,    350,  97, 200,    200,    1.2,       10);
+Drive_OutGain.parameter_config    (27,       0,        -24,    24,    500,  97, 200,    200,    1.2,       11);
+Noise_Level.parameter_config     (29,       -80,      -80,    0,    200,   120,  160, 140,    0.85,  9);
+Phone_Freq.parameter_config     (33,       5,        0,     10,    200,   95,  160, 200,    1.5,  13);
+Phone_Mix.parameter_config      (35,       50,      0,     100,    430,   95,  160, 200,    1.5,  13);
+Phone_Out.parameter_config      (36,       0,       -25,     25,    600,   95,  160, 200,    1.5,  13);
+Digital_Bits.parameter_config  (38,     16,        1,  16,    180,   150,  160, 201,    1.36,  14);
+Digital_Nyq.parameter_config   (39,     22050,   100,22050,    320,   150,  160, 201,    1.36,  14);
+
+sat_HPF.parameter_boundaries();
+sat_LPF.parameter_boundaries();
+sat_InGain.parameter_boundaries();
+sat_Style.parameter_boundaries();
+sat_Odds.parameter_boundaries();
+sat_Soft.parameter_boundaries();
+sat_Hard.parameter_boundaries(); 
+sat_OutGain.parameter_boundaries(); 
+Gate_Threshold.parameter_boundaries();
+Drive_InGain.parameter_boundaries();
+Drive_Drive.parameter_boundaries(); 
+Drive_OutGain.parameter_boundaries();
+Noise_Level.parameter_boundaries();
+Phone_Freq.parameter_boundaries();
+Phone_Mix.parameter_boundaries();
+Phone_Out.parameter_boundaries(); 
+Digital_Bits.parameter_boundaries(); 
+Digital_Nyq.parameter_boundaries();
+
+);
+
+
+
+
+
+
+
+parameters_update_on = 0;
+function parameters_update () (
+parameters_update_on = 1;
+   
+all_boundaries();
+
+    group_parameters();
+
+    modul1 = group_generics[1];
+    modul2 = group_generics[2];
+    modul3 = group_generics[3];
+    modul4 = group_generics[4];
+    modul5 = group_generics[5];
+    modul6 = group_generics[6];
+    modul7 = group_generics[7];
+    modul8 = group_generics[8];
+    modul9 = group_generics[9];
+    modul10= group_generics[10];
+ 
+    
+general_bypass = slider41;
+OS_Slider = slider42;
+
+OS_slider == 0 ? OS = 1 :
+OS_slider == 1 ? OS = 2 :
+OS_slider == 2 ? OS = 4 :
+OS_slider == 3 ? OS = 8 ;
+vsrate = srate * OS;
+oversampling = OS;
+
+
+
+
+saturation.saturator_parameters(slider1, slider2, slider3, slider4, slider8, slider7, slider5, slider6, slider9, slider10, slider11, slider12, slider13, slider14, slider15);
+modul1.on = slider16;
+Saturation.outmeter.S2_meter_fallback = 40;
+
+
+Gate1.Degrade_Gate_Parameters(slider17,slider18,slider19);
+Gate2.Degrade_Gate_Parameters(slider21,slider22,slider23);
+Modul2.on = slider20;
+Modul3.on = slider24;
+
+Distortion.Degrade_distortion_Parameters (slider25, slider26*10, slider27);
+modul4.on = slider28;
+
+Noise.Degrade_Noise_Parameters (slider29,slider30,slider31);
+modul5.on = slider32;
+
+phone.Degrade_Phone_Parameters(slider33, slider34, slider35, slider36);
+modul6.on = slider37;
+
+Digital.Degrade_Digital_parameters(slider38, slider39);
+modul7.on = slider40;
+
+constant_PDC = 0;
+
+
+caller = 0;
+parameters_update_on = 0;
+);
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+@slider
+
+
+gmem[16*256 + 10 + link_group] != 1 ? link_group = 0;
+  parameters_update_on == 0 ? (
+    parameters_update();
+  ):(
+    caller = 1;
+  );
+
+
+
+  
+@serialize
+
+file_var(0, last_clicked_slot);
+file_var(0, Modul1);
+file_var(0, Modul2);
+file_var(0, Modul3);
+file_var(0, Modul4);
+file_var(0, Modul5);
+file_var(0, Modul6);
+file_var(0, Modul7);
+file_var(0, Modul8);
+file_var(0, Modul9);
+file_var(0, Modul10);
+serialize_s3();
+
+
+
+
+
+
+@block
+
+
+(srate != sample_rate_check) ? (
+  sample_rate_check = srate;
+initialize_everything();
+  caller = 1;
+);
+
+
+    pdc_bot_ch=0; pdc_top_ch=2; // delays the first two channels (spl0/spl1).
+
+    OS == 1 ? pdc_delay = 0;
+    OS == 2 ? pdc_delay = 9;
+    OS == 4 ? pdc_delay = 7;
+    OS == 8 ? pdc_delay = 9;
+    process == 0 ? pdc_delay = 0;
+    
+
+
+S2_sample_on = 1;
+gmem[16*256 + 10 + link_group] != 1 ? link_group = 0;
+group_check_smpl();
+caller == 1 ? (
+  parameters_update_on == 0 ? (
+    parameters_update();
+  );
+);
+
+@sample
+
+    
+
+function modul1_SPL () (
+modul1.on && !general_bypass ? (
+        saturation.saturator_do();
+        OS == 1 ? Saturation.outmeter.feed_Meter(max(abs(spl0),abs(spl1))) : (Saturation.outmeter.feed_Meter(max(abs(os0.y0),abs(os1.y0))));
+   ):( //modul on ?     
+        Saturation.outmeter.dB_Val = -140;
+        saturation.dist_l = saturation.dist_r =
+        saturation.clip_L = saturation.clip_R = 0;
+   );
+);
+
+function modul2_SPL () (
+modul2.on && !general_bypass ? (
+        Gate1L.inmeter.feed_meter(OS == 1 ? spl0 : os0.y1);
+        Gate1R.inmeter.feed_meter(OS == 1 ? spl1 : os1.y1);
+        OS == 1 ? (
+          gate1.Degrade_Gate_do(spl0,spl1);
+          spl0 = gate1.outL;
+          spl1 = gate1.outR;
+        ): OS == 2 ? (
+          gate1.Degrade_Gate_do(os0.y1, os1.y1);
+          os0.y1 = gate1.outL;
+          os1.y1 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y0, os1.y0);
+          os0.y0 = gate1.outL;
+          os1.y0 = gate1.outR;
+        ): OS == 4 ? (
+          gate1.Degrade_Gate_do(os0.y3, os1.y3);
+          os0.y3 = gate1.outL;
+          os1.y3 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y2, os1.y2);
+          os0.y2 = gate1.outL;
+          os1.y2 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y1, os1.y1);
+          os0.y1 = gate1.outL;
+          os1.y1 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y0, os1.y0);
+          os0.y0 = gate1.outL;
+          os1.y0 = gate1.outR;
+        ): OS == 8 ? (
+          gate1.Degrade_Gate_do(os0.y7, os1.y7);
+          os0.y7 = gate1.outL;
+          os1.y7 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y6, os1.y6);
+          os0.y6 = gate1.outL;
+          os1.y6 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y5, os1.y5);
+          os0.y5 = gate1.outL;
+          os1.y5 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y4, os1.y4);
+          os0.y4 = gate1.outL;
+          os1.y4 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y3, os1.y3);
+          os0.y3 = gate1.outL;
+          os1.y3 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y2, os1.y2);
+          os0.y2 = gate1.outL;
+          os1.y2 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y1, os1.y1);
+          os0.y1 = gate1.outL;
+          os1.y1 = gate1.outR;
+          gate1.Degrade_Gate_do(os0.y0, os1.y0);
+          os0.y0 = gate1.outL;
+          os1.y0 = gate1.outR;
+        );
+        Gate1L.outmeter.feed_meter(OS == 1 ? spl0 : os0.y1);
+        Gate1R.outmeter.feed_meter(OS == 1 ? spl1 : os1.y1);
+   ):( //modul on ?     
+        Gate1L.inmeter.dB_Val =
+        Gate1R.inmeter.dB_Val =
+        Gate1L.outmeter.dB_Val =
+        Gate1R.outmeter.dB_Val = -140;
+        gate1.gain = 0;
+   );
+);
+
+
+
+        
+function modul3_SPL () (
+modul3.on && !general_bypass ? (
+        Gate2L.inmeter.feed_meter(OS == 1 ? spl0 : os0.y1);
+        Gate2R.inmeter.feed_meter(OS == 1 ? spl1 : os1.y1);
+        OS == 1 ? (
+          Gate2.Degrade_Gate_do(spl0,spl1);
+          spl0 = Gate2.outL;
+          spl1 = Gate2.outR;
+        ): OS == 2 ? (
+          Gate2.Degrade_Gate_do(os0.y1, os1.y1);
+          os0.y1 = Gate2.outL;
+          os1.y1 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y0, os1.y0);
+          os0.y0 = Gate2.outL;
+          os1.y0 = Gate2.outR;
+        ): OS == 4 ? (
+          Gate2.Degrade_Gate_do(os0.y3, os1.y3);
+          os0.y3 = Gate2.outL;
+          os1.y3 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y2, os1.y2);
+          os0.y2 = Gate2.outL;
+          os1.y2 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y1, os1.y1);
+          os0.y1 = Gate2.outL;
+          os1.y1 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y0, os1.y0);
+          os0.y0 = Gate2.outL;
+          os1.y0 = Gate2.outR;
+        ): OS == 8 ? (
+          Gate2.Degrade_Gate_do(os0.y7, os1.y7);
+          os0.y7 = Gate2.outL;
+          os1.y7 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y6, os1.y6);
+          os0.y6 = Gate2.outL;
+          os1.y6 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y5, os1.y5);
+          os0.y5 = Gate2.outL;
+          os1.y5 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y4, os1.y4);
+          os0.y4 = Gate2.outL;
+          os1.y4 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y3, os1.y3);
+          os0.y3 = Gate2.outL;
+          os1.y3 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y2, os1.y2);
+          os0.y2 = Gate2.outL;
+          os1.y2 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y1, os1.y1);
+          os0.y1 = Gate2.outL;
+          os1.y1 = Gate2.outR;
+          Gate2.Degrade_Gate_do(os0.y0, os1.y0);
+          os0.y0 = Gate2.outL;
+          os1.y0 = Gate2.outR;
+        );
+        Gate2L.outmeter.feed_meter(OS == 1 ? spl0 : os0.y1);
+        Gate2R.outmeter.feed_meter(OS == 1 ? spl1 : os1.y1);
+   ):( //modul on ?     
+        Gate2L.inmeter.dB_Val =
+        Gate2R.inmeter.dB_Val =
+        Gate2L.outmeter.dB_Val =
+        Gate2R.outmeter.dB_Val = -140;
+        gate2.gain = 0;
+   );
+);
+
+function modul4_SPL () (
+modul4.on && !general_bypass ? (
+      os == 1 ? (
+        Distortion.Degrade_distortion_do(spl0,spl1);
+        spl0 = Distortion.outL;
+        spl1 = Distortion.outR;
+      ): OS == 2 ? (
+        Distortion.Degrade_distortion_do(os0.y1, os1.y1);
+        os0.y1 = Distortion.outL;
+        os1.y1 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y0, os1.y0);
+        os0.y0 = Distortion.outL;
+        os1.y0 = Distortion.outR;
+      ): OS == 4? (
+        Distortion.Degrade_distortion_do(os0.y3, os1.y3);
+        os0.y3 = Distortion.outL;
+        os1.y3 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y2, os1.y2);
+        os0.y2 = Distortion.outL;
+        os1.y2 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y1, os1.y1);
+        os0.y1 = Distortion.outL;
+        os1.y1 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y0, os1.y0);
+        os0.y0 = Distortion.outL;
+        os1.y0 = Distortion.outR;
+      ): OS == 8 ? (
+        Distortion.Degrade_distortion_do(os0.y7, os1.y7);
+        os0.y7 = Distortion.outL;
+        os1.y7 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y6, os1.y6);
+        os0.y6 = Distortion.outL;
+        os1.y6 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y5, os1.y5);
+        os0.y5 = Distortion.outL;
+        os1.y5 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y4, os1.y4);
+        os0.y4 = Distortion.outL;
+        os1.y4 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y3, os1.y3);
+        os0.y3 = Distortion.outL;
+        os1.y3 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y2, os1.y2);
+        os0.y2 = Distortion.outL;
+        os1.y2 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y1, os1.y1);
+        os0.y1 = Distortion.outL;
+        os1.y1 = Distortion.outR;
+        Distortion.Degrade_distortion_do(os0.y0, os1.y0);
+        os0.y0 = Distortion.outL;
+        os1.y0 = Distortion.outR;
+      );
+      OS == 1 ? (
+        Drive.meter.feed_Meter(max(abs(spl0),abs(spl1))/Distortion.dist_out_Gain);
+      ):(
+        Drive.meter.feed_Meter(max(abs(os0.y0),abs(os1.y0))/Distortion.dist_out_Gain);
+      );
+   ):( //modul on ?     
+        Drive.meter.U_Val = 0;
+   );
+);
+
+function modul5_SPL () (
+modul5.on && !general_bypass ? (
+      os == 1 ? (
+        Noise.Degrade_Noise_do(spl0,spl1);
+        spl0 = Noise.outL;
+        spl1 = Noise.outR;
+      ): OS == 2 ? (
+        Noise.Degrade_Noise_do(os0.y1, os1.y1);
+        os0.y1 = Noise.outL;
+        os1.y1 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y0, os1.y0);
+        os0.y0 = Noise.outL;
+        os1.y0 = Noise.outR;
+      ): OS == 4? (
+        Noise.Degrade_Noise_do(os0.y3, os1.y3);
+        os0.y3 = Noise.outL;
+        os1.y3 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y2, os1.y2);
+        os0.y2 = Noise.outL;
+        os1.y2 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y1, os1.y1);
+        os0.y1 = Noise.outL;
+        os1.y1 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y0, os1.y0);
+        os0.y0 = Noise.outL;
+        os1.y0 = Noise.outR;
+      ): OS == 8 ? (
+        Noise.Degrade_Noise_do(os0.y7, os1.y7);
+        os0.y7 = Noise.outL;
+        os1.y7 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y6, os1.y6);
+        os0.y6 = Noise.outL;
+        os1.y6 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y5, os1.y5);
+        os0.y5 = Noise.outL;
+        os1.y5 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y4, os1.y4);
+        os0.y4 = Noise.outL;
+        os1.y4 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y3, os1.y3);
+        os0.y3 = Noise.outL;
+        os1.y3 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y2, os1.y2);
+        os0.y2 = Noise.outL;
+        os1.y2 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y1, os1.y1);
+        os0.y1 = Noise.outL;
+        os1.y1 = Noise.outR;
+        Noise.Degrade_Noise_do(os0.y0, os1.y0);
+        os0.y0 = Noise.outL;
+        os1.y0 = Noise.outR;
+      );
+   //):( //modul on ?     
+   //     do_nothing = 0;
+   );
+);
+
+function modul6_SPL () (
+modul6.on && !general_bypass ? (
+    os == 1 ? (
+      Phone.Degrade_Phone_do(spl0,spl1);
+      spl0 = Phone.outL;
+      spl1 = Phone.outR;
+    ): OS == 2 ? (
+      Phone.Degrade_Phone_do(os0.y1, os1.y1);
+      os0.y1 = Phone.outL;
+      os1.y1 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y0, os1.y0);
+      os0.y0 = Phone.outL;
+      os1.y0 = Phone.outR;
+    ): OS == 4? (
+      Phone.Degrade_Phone_do(os0.y3, os1.y3);
+      os0.y3 = Phone.outL;
+      os1.y3 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y2, os1.y2);
+      os0.y2 = Phone.outL;
+      os1.y2 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y1, os1.y1);
+      os0.y1 = Phone.outL;
+      os1.y1 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y0, os1.y0);
+      os0.y0 = Phone.outL;
+      os1.y0 = Phone.outR;
+    ): OS == 8 ? (
+      Phone.Degrade_Phone_do(os0.y7, os1.y7);
+      os0.y7 = Phone.outL;
+      os1.y7 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y6, os1.y6);
+      os0.y6 = Phone.outL;
+      os1.y6 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y5, os1.y5);
+      os0.y5 = Phone.outL;
+      os1.y5 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y4, os1.y4);
+      os0.y4 = Phone.outL;
+      os1.y4 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y3, os1.y3);
+      os0.y3 = Phone.outL;
+      os1.y3 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y2, os1.y2);
+      os0.y2 = Phone.outL;
+      os1.y2 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y1, os1.y1);
+      os0.y1 = Phone.outL;
+      os1.y1 = Phone.outR;
+      Phone.Degrade_Phone_do(os0.y0, os1.y0);
+      os0.y0 = Phone.outL;
+      os1.y0 = Phone.outR;
+    );
+   //):( //modul on ?     
+   //     do_nothing = 0;
+   );
+);
+
+function modul7_SPL () (
+modul7.on && !general_bypass ? (
+    os == 1 ? (
+      Digital.Degrade_Digital_do(spl0,spl1);
+      spl0 = Digital.outL;
+      spl1 = Digital.outR;
+    ): OS == 2 ? (
+      Digital.Degrade_Digital_do(os0.y1, os1.y1);
+      os0.y1 = Digital.outL;
+      os1.y1 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y0, os1.y0);
+      os0.y0 = Digital.outL;
+      os1.y0 = Digital.outR;
+    ): OS == 4? (
+      Digital.Degrade_Digital_do(os0.y3, os1.y3);
+      os0.y3 = Digital.outL;
+      os1.y3 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y2, os1.y2);
+      os0.y2 = Digital.outL;
+      os1.y2 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y1, os1.y1);
+      os0.y1 = Digital.outL;
+      os1.y1 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y0, os1.y0);
+      os0.y0 = Digital.outL;
+      os1.y0 = Digital.outR;
+    ): OS == 8 ? (
+      Digital.Degrade_Digital_do(os0.y7, os1.y7);
+      os0.y7 = Digital.outL;
+      os1.y7 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y6, os1.y6);
+      os0.y6 = Digital.outL;
+      os1.y6 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y5, os1.y5);
+      os0.y5 = Digital.outL;
+      os1.y5 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y4, os1.y4);
+      os0.y4 = Digital.outL;
+      os1.y4 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y3, os1.y3);
+      os0.y3 = Digital.outL;
+      os1.y3 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y2, os1.y2);
+      os0.y2 = Digital.outL;
+      os1.y2 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y1, os1.y1);
+      os0.y1 = Digital.outL;
+      os1.y1 = Digital.outR;
+      Digital.Degrade_Digital_do(os0.y0, os1.y0);
+      os0.y0 = Digital.outL;
+      os1.y0 = Digital.outR;
+    );
+   //):( //modul on ?     
+   //     do_nothing = 0;
+   );
+);
+
+function modul8_SPL () (
+modul8.on && !general_bypass ? (
+do_nothing = 0;
+   ):( //modul on ?     
+        do_nothing = 0;
+   );
+);
+
+function modul9_SPL () (
+modul9.on && !general_bypass ? (
+do_nothing = 0;
+   ):( //modul on ?     
+        do_nothing = 0;
+   );
+);
+
+function modul10_SPL () (
+modul10.on && !general_bypass ? (
+do_nothing = 0;
+   ):( //modul on ?     
+        do_nothing = 0;
+   );
+);
+
+
+playstates();
+
+process = 0;
+while_playing ? is_playing ? process = 1:
+while_recording ? is_recording ? process = 1:
+while_stopped ? is_stopped ? process = 1;
+
+
+
+process == 1 ? (
+
+OS == 2 ? (
+  os0.os_up2(spl0);
+  os1.os_up2(spl1);
+): OS == 4 ? (
+  os0.os_up4(spl0);
+  os1.os_up4(spl1);
+): OS == 8 ? (
+  os0.os_up8(spl0);
+  os1.os_up8(spl1);
+);
+
+
+        
+        
+Modul1 == 1 ? Modul1_SPL():
+Modul2 == 1 ? Modul2_SPL():
+Modul3 == 1 ? Modul3_SPL():
+Modul4 == 1 ? Modul4_SPL():
+Modul5 == 1 ? Modul5_SPL():
+Modul6 == 1 ? Modul6_SPL():
+Modul7 == 1 ? Modul7_SPL();
+
+
+
+Modul1 == 2 ? Modul1_SPL():
+Modul2 == 2 ? Modul2_SPL():
+Modul3 == 2 ? Modul3_SPL():
+Modul4 == 2 ? Modul4_SPL():
+Modul5 == 2 ? Modul5_SPL():
+Modul6 == 2 ? Modul6_SPL():
+Modul7 == 2 ? Modul7_SPL();
+
+
+
+Modul1 == 3 ? Modul1_SPL():
+Modul2 == 3 ? Modul2_SPL():
+Modul3 == 3 ? Modul3_SPL():
+Modul4 == 3 ? Modul4_SPL():
+Modul5 == 3 ? Modul5_SPL():
+Modul6 == 3 ? Modul6_SPL():
+Modul7 == 3 ? Modul7_SPL();
+
+
+
+Modul1 == 4 ? Modul1_SPL():
+Modul2 == 4 ? Modul2_SPL():
+Modul3 == 4 ? Modul3_SPL():
+Modul4 == 4 ? Modul4_SPL():
+Modul5 == 4 ? Modul5_SPL():
+Modul6 == 4 ? Modul6_SPL():
+Modul7 == 4 ? Modul7_SPL();
+
+
+
+Modul1 == 5 ? Modul1_SPL():
+Modul2 == 5 ? Modul2_SPL():
+Modul3 == 5 ? Modul3_SPL():
+Modul4 == 5 ? Modul4_SPL():
+Modul5 == 5 ? Modul5_SPL():
+Modul6 == 5 ? Modul6_SPL():
+Modul7 == 5 ? Modul7_SPL();
+
+
+
+Modul1 == 6 ? Modul1_SPL():
+Modul2 == 6 ? Modul2_SPL():
+Modul3 == 6 ? Modul3_SPL():
+Modul4 == 6 ? Modul4_SPL():
+Modul5 == 6 ? Modul5_SPL():
+Modul6 == 6 ? Modul6_SPL():
+Modul7 == 6 ? Modul7_SPL();
+
+
+
+Modul1 == 7 ? Modul1_SPL():
+Modul2 == 7 ? Modul2_SPL():
+Modul3 == 7 ? Modul3_SPL():
+Modul4 == 7 ? Modul4_SPL():
+Modul5 == 7 ? Modul5_SPL():
+Modul6 == 7 ? Modul6_SPL():
+Modul7 == 7 ? Modul7_SPL();
+
+
+
+
+OS == 2 ? (
+  spl0 = os0.os_down2();
+  spl1 = os1.os_down2();
+): OS == 4 ? (
+  spl0 = os0.os_down4();
+  spl1 = os1.os_down4();
+): OS == 8 ? (
+  spl0 = os0.os_down8();
+  spl1 = os1.os_down8();
+);
+
+
+spl0.saturator_dcblocker();
+spl1.saturator_dcblocker();
+   
+
+
+
+//):( // process
+//do_nothing = 0; 
+    
+); // process
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@gfx 1205 423
+s2_zoom_X = gfx_w / 1205;
+s2_zoom_y = gfx_h / 423;
+zoom = min(s2_zoom_x, s2_zoom_y);// * gfx_ext_retina;
+zoom_off == 1 ? zoom = gfx_ext_retina;
+
+
+
+mouse_state();
+
+  gfx_setfont(1,"Arial",12*zoom,'b');
+  gfx_setfont(2,"Arial",10*zoom,'b');
+  gfx_setfont(3,"Arial",14*zoom,'b');
+
+gfx_r=gfx_g=gfx_b=0.3;
+gfx_rect(0,0,gfx_w,gfx_h);
+
+
+gfx_r=1; gfx_g=gfx_b=0;
+
+gfx_x = gfx_w; gfx_y = 0;
+
+//gfx_rectto(gfx_w + MY_GR*(gfx_w/20), 30);
+
+//gfx_x=gfx_y = 10;
+//gfx_drawnumber(MY_GR,2);
+
+Box_x = 150*zoom; box_y = 50*zoom;
+//mitte = 700
+
+
+gfx_x = box_x; gfx_y = box_y;
+
+
+
+
+
+
+      function dot (position, _distance) local (_mitteX, _mitteY, _radius,_klw, _klh, _offsX, _offsY) (
+
+      gfx_measurestr(#S3Label, _klw, _klh);
+      _mitteX = this.xIn*zoom + this.size*zoom*0.25*this.scaling;
+      _mitteY = this.yIn*zoom + this.size*zoom*0.25*this.scaling;
+      _radius = this.size*zoom*0.25*this.scaling*_distance;
+      _offsX = cos(2*$pi*((position-90)/360)) * _radius;
+      _offsY = sin(2*$pi*((position-90)/360)) * _radius;
+      gfx_x = _mitteX+_offsX; gfx_y = _mitteY+_offsY;
+
+      );
+
+
+function db_to_color(db)
+local(lv)
+global()
+(
+  db < -30 ? (
+    gfx_set(1, 1, 0, 0.85);
+  ) : (db < -18) ? (
+    // yellow to green
+    lv = - (db + 18) / (30 - 18);
+    gfx_set(lv, 1, .3, 0.85);
+  ) : (db < 0) ? (
+    gfx_set(.3, 1, .3, 0.85);
+    // green
+  ) : (db > 0) ? (
+     // red
+     gfx_set(1, 0.3, 0.3, 0.85);
+  );
+);
+    
+
+
+function sat_button_click(slider_, value_, toggle_) (
+                mouseclick==1 && g_collision(gfx_x,gfx_y,35*zoom,35*zoom) ? (
+                    slider_automate(slider(slider_));
+                    !slider(slider_) || !toggle_ ? (
+                        slider(slider_) = value_;
+                          superkey ? (
+                            gmem[16*256 + 1] = slider_;
+                            gmem[16*256 + 3] = 2;
+                            gmem[16*256 + 2] = value_;
+                          );
+                          caller = 1;
+                    ): slider(slider_) && toggle_ ? (
+                        slider(slider_) = 0;
+                          superkey ? (
+                            gmem[16*256 + 1] = slider_;
+                            gmem[16*256 + 3] = 2;
+                            gmem[16*256 + 2] = 0;
+                          );
+                          caller = 1;
+                    );
+                );
+);
+
+
+
+
+     function plot_number(number, digits, size) local(digit) (
+     digits == 2 ? (
+     digit =  floor(number/10);
+     digit == 0 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 1 ? (
+     //gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 2 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 3 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 4 ? (
+     //gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 5 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 6 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 7 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 8 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 9 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     );
+     gfx_x += 0.8125*size;
+     digit = number - floor(number/10)*10;
+     digit == 0 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 1 ? (
+     //gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 2 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 3 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 4 ? (
+     //gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 5 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 6 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 7 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 8 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 9 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     );
+     
+     ):digits == 1 ? (
+     gfx_x += 0.8125*size;
+     digit = number;// - floor(number/10)*10;
+     digit == 0 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 1 ? (
+     //gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 2 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 3 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     //gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 4 ? (
+     //gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 5 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 6 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     //gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 7 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     //gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     //gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 8 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     ): digit == 9 ? (
+     gfx_rect(gfx_x, gfx_y, size/2, size / 10); // oben
+     gfx_rect(gfx_x, gfx_y+size/2, size/2, size / 10); // mitte
+     gfx_rect(gfx_x, gfx_y+size, size/2, size / 10); // unten
+     gfx_rect(gfx_x, gfx_y, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y, size / 10, size/2); // oben recht
+     //gfx_rect(gfx_x, gfx_y+size/2, size / 10, size/2); // oben links
+     gfx_rect(gfx_x + size / 2, gfx_y+size/2, size / 10, size/2); // oben recht
+     );
+     );
+     
+     );
+    
+    
+    
+    
+
+
+
+
+gfx_ext_flags == 0 ? (
+
+
+modul1 == last_clicked_slot ? (
+
+    #S3_tt1 = "Select the frequency for the Low filter";
+    N_LF.pot_tt(1);
+
+gfx_x= box_x; gfx_y = box_y;
+gfx_blit(0,0.7*zoom,0,0,0,1495,480);
+
+     black();
+     
+     tmp_loop = 0;
+     loop(10,
+     gfx_roundrect(150*zoom+20*zoom + tmp_loop, 62*zoom + tmp_loop, 247*zoom - 2*tmp_loop, 310*zoom-2*tmp_loop, 7*zoom);
+     gfx_roundrect(150*zoom+267*zoom + tmp_loop, 62*zoom + tmp_loop, 345*zoom - 2*tmp_loop, 310*zoom-2*tmp_loop, 7*zoom);
+     gfx_roundrect(150*zoom+612*zoom + tmp_loop, 62*zoom + tmp_loop, 185*zoom - 2*tmp_loop, 110*zoom-2*tmp_loop, 7*zoom);
+     gfx_roundrect(150*zoom+612*zoom + tmp_loop, 172*zoom + tmp_loop, 185*zoom - 2*tmp_loop, 200*zoom-2*tmp_loop, 7*zoom);
+     gfx_roundrect(150*zoom+797*zoom + tmp_loop, 62*zoom + tmp_loop, 226*zoom - 2*tmp_loop, 310*zoom-2*tmp_loop, 7*zoom);
+     //gfx_roundrect(150*zoom+1023*zoom + tmp_loop, 62*zoom + tmp_loop, 150*zoom - 2*tmp_loop, 310*zoom-2*tmp_loop, 7*zoom);
+     tmp_loop += zoom / 10;
+     );
+     
+            
+sat_HPF.parameter_config    (8,       0,       0,       1,      47+150,  275, 140, 101,    1,       1);
+sat_LPF.parameter_config    (9,       1,       0,       1,     167+150 ,  275, 140, 101,    1,      1);
+sat_InGain.parameter_config (4,       0,      -32,       32,   320+150,  165, 280, 101,    1,       2);
+sat_Style.parameter_config  (1,       0,     -100,      100,   500+150,  275+5, 140, 101,    1,       1);
+sat_Odds.parameter_config   (6,       5,        0,      10,    500+150,  175+5, 140, 101,    1,       1);
+sat_Soft.parameter_config   (5,       3,        0,      10,    500+150,   75+5, 140, 101,    1,       1);
+sat_Hard.parameter_config   (7,       0,     0,      10,    670+150,  75+5, 140, 101,    1,       1);
+sat_OutGain.parameter_config(3,       0,      -32,       32,    840+150,  165, 280, 101,    1,       2);
+
+sat_HPF.pot_is_ForQ(30,400);
+sat_LPF.pot_is_ForQ(2000,20000);
+
+    #S3_tt1 = "Input high pass filter (Low cut) frequency";
+    sat_HPF.pot_tt(1);
+    #S3_tt1 = "Input low pass filter (High cut) frequency";
+    sat_LPF.pot_tt(1);
+    #S3_tt1 = "How hard the signal hits the saturation stage. (more = more saturation)";
+    sat_ingain.pot_tt(1);
+    #S3_tt1 = "How aggressive the transients are. 'smth' tames the transients, 'crisp' let's them stand out.";
+    sat_style.pot_tt(1);
+    #S3_tt1 = "'Warm' saturation has nearly only even harmonics.";
+    #S3_tt2 = "Addind odd harminocs let it sound more distorted earlier.";
+    sat_Odds.pot_tt(2);
+    #S3_tt1 = "Amount of saturation (at same levels)";
+    #S3_tt2 = "Overall saturation also depends on the input level.";
+    sat_soft.pot_tt(2);
+    #S3_tt1 = "Hard clipper. 0 = 0dbfs, 10 = -24 dbfs";
+    sat_hard.pot_tt(1);
+    #S3_tt1 = "Output gain staging after the clipper";
+    sat_outgain.pot_tt(1);
+    
+    
+sat_HPF.pot(1,0);
+      black();
+      gfx_setfont(1);
+      #S3Label = "HPF";
+      sat_HPF.knoblabel(180, 1.15);
+      gfx_setfont(2);
+      #S3Label = "30";
+      sat_HPF.knoblabel(210, 1.1);
+      #S3Label = "63";
+      sat_HPF.knoblabel(295, 1.1);
+      #S3Label = "110";
+      sat_HPF.knoblabel(0, 1);
+      #S3Label = "180";
+      sat_HPF.knoblabel(65, 1.1);
+      #S3Label = "400";
+      sat_HPF.knoblabel(150, 1.1);
+
+sat_LPF.pot(1,0);
+      black();
+      gfx_setfont(1);
+      #S3Label = "LPF";
+      sat_LPF.knoblabel(180, 1.15);
+      gfx_setfont(2);
+      #S3Label = "2k";
+      sat_LPF.knoblabel(210, 1.1);
+      #S3Label = "3.7k";
+      sat_LPF.knoblabel(295, 1.1);
+      #S3Label = "6.5k";
+      sat_LPF.knoblabel(0, 1);
+      #S3Label = "10k";
+      sat_LPF.knoblabel(65, 1.1);
+      #S3Label = "20k";
+      sat_LPF.knoblabel(150, 1.1);
+      
+      
+      black();
+      gfx_x = box_x+64*zoom; gfx_y = 200*zoom+15*zoom;
+      ledon = Saturation.HPF_Slope == 0;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input high pass filter off";
+      ihp_off.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(10, 0, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x += 34*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+64*zoom; gfx_y = 165*zoom+15*zoom;
+      ledon = Saturation.HPF_Slope == 1;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input high pass filter to a slope of 6 dB";
+      ihp_6.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(10, 1, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x += 34*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+64*zoom; gfx_y = 130*zoom+15*zoom;
+      ledon = Saturation.HPF_Slope == 2;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input high pass filter to a slope of 12 dB";
+      ihp_12.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(10, 2, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x += 34*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+64*zoom; gfx_y = 95*zoom+15*zoom;
+      ledon = Saturation.HPF_Slope == 3;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input high pass filter to a slope of 18 dB";
+      ihp_18.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(10, 3, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x += 34*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+64*zoom; gfx_y = 60*zoom+15*zoom;
+      ledon = Saturation.HPF_Slope == 4;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input high pass filter to a slope of 24 dB";
+      ihp_24.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(10, 4, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x += 34*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      
+      
+      gfx_x = box_x+184*zoom; gfx_y = 200*zoom+15*zoom;
+      ledon = Saturation.LPF_Slope == 0;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input low pass filter off";
+      ilp_off.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(11, 0, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x -= 26*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+184*zoom; gfx_y = 165*zoom+15*zoom;
+      ledon = Saturation.LPF_Slope == 1;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input low pass filter to a slope of 6 dB";
+      ilp_6.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(11, 1, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x -= 26*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+184*zoom; gfx_y = 130*zoom+15*zoom;
+      ledon = Saturation.LPF_Slope == 2;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input low pass filter to a slope of 12 dB";
+      ilp_12.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(11, 2, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x -= 26*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+184*zoom; gfx_y = 95*zoom+15*zoom;
+      ledon = Saturation.LPF_Slope == 3;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input low pass filter to a slope of 18 dB";
+      ilp_18.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(11, 3, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x -= 26*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      gfx_x = box_x+184*zoom; gfx_y = 60*zoom+15*zoom;
+      ledon = Saturation.LPF_Slope == 4;
+      gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+      #S3_tt1 = "Turn input low pass filter to a slope of 24 dB";
+      ilp_24.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 1);//posx, _posy, _w,_h,zeilen)
+      sat_button_click(11, 4, 0); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+      gfx_x -= 26*zoom; gfx_y += 3*zoom;
+      gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+      gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+      
+
+      black();gfx_setfont(1);
+      gfx_y = 213*zoom+15*zoom; gfx_x = box_x+94*zoom;
+      gfx_drawstr("OFF", 0x01, gfx_x+95*zoom, gfx_y + gfx_texth);
+      gfx_setfont(1);
+      gfx_y = 178*zoom+15*zoom; gfx_x = box_x+94*zoom;
+      gfx_drawstr("6", 0x01, gfx_x+95*zoom, gfx_y + gfx_texth);
+      gfx_y = 143*zoom+15*zoom; gfx_x = box_x+94*zoom;
+      gfx_drawstr("12", 0x01, gfx_x+95*zoom, gfx_y + gfx_texth);
+      gfx_y = 108*zoom+15*zoom; gfx_x = box_x+94*zoom;
+      gfx_drawstr("18", 0x01, gfx_x+95*zoom, gfx_y + gfx_texth);
+      gfx_y = 73*zoom+15*zoom; gfx_x = box_x+94*zoom;
+      gfx_drawstr("24", 0x01, gfx_x+95*zoom, gfx_y + gfx_texth);
+      
+
+
+sat_InGain.pot(1,1);
+      black();
+      gfx_setfont(1);
+      #S3Label = "GAIN";
+      sat_InGain.knoblabel(180, 1);
+      #S3Label = "-32";
+      sat_InGain.knoblabel(210, 1.1);
+      #S3Label = "-12";
+      sat_InGain.knoblabel(295, 1.1);
+      #S3Label = "±0";
+      sat_InGain.knoblabel(0, 1);
+      #S3Label = "12";
+      sat_InGain.knoblabel(65, 1.1);
+      #S3Label = "32";
+      sat_InGain.knoblabel(150, 1.1);
+
+sat_Style.pot(1,0);
+      black();
+      gfx_setfont(1);
+      #S3Label = "STYLE";
+      sat_Style.knoblabel(180, 1.15);
+      gfx_setfont(2);
+      #S3Label = "smth";
+      sat_Style.knoblabel(210, 1.1);
+      #S3Label = "-40";
+      sat_Style.knoblabel(295, 1.1);
+      #S3Label = "±0";
+      sat_Style.knoblabel(0, 1);
+      #S3Label = "40";
+      sat_Style.knoblabel(65, 1.1);
+      #S3Label = "Crisp";
+      sat_Style.knoblabel(150, 1.1);
+
+sat_Odds.pot(1,2);
+      black();
+      gfx_setfont(1);
+      #S3Label = "HARMONICS";
+      sat_Odds.knoblabel(180, 1.15);
+      gfx_setfont(2);
+      #S3Label = "even";
+      sat_Odds.knoblabel(210, 1.1);
+      #S3Label = "Tube";
+      sat_Odds.knoblabel(295, 1.1);
+      #S3Label = "Glue";
+      sat_Odds.knoblabel(0, 1);
+      #S3Label = "Trafo";
+      sat_Odds.knoblabel(65, 1.1);
+      #S3Label = "odd";
+      sat_Odds.knoblabel(150, 1.1);
+
+sat_Soft.pot(1,2);
+      black();
+      gfx_setfont(1);
+      #S3Label = "DIST";
+      sat_Soft.knoblabel(180, 1.15);
+      gfx_setfont(2);
+      #S3Label = "0";
+      sat_Soft.knoblabel(210, 1.1);
+      #S3Label = "3";
+      sat_Soft.knoblabel(295, 1.1);
+      #S3Label = "5";
+      sat_Soft.knoblabel(0, 1);
+      #S3Label = "7";
+      sat_Soft.knoblabel(65, 1.1);
+      #S3Label = "10";
+      sat_Soft.knoblabel(150, 1.1);
+
+            bild_THD = floor(max(0, min(150, (ratio2db(max(saturation.dist_l,saturation.dist_r))+40) * 150/80)) + .5);
+            gfx_x = 465*zoom; gfx_y = 85*zoom;
+            gfx_blit(5,0.5*zoom, 0, 0, 64*bild_THD, 300, 64);
+            gfx_y += 38*zoom;
+            gfx_drawstr("SATURATION", 0x01, gfx_x+150*zoom, gfx_y + gfx_texth);
+            
+            
+            gfx_a = 1;gfx_setfont(1);
+            gfx_x = 477*zoom; gfx_y = 328*zoom;
+            ledon = saturation.Autogain;
+            gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+            #S3_tt1 = "Gain-knob is compensated when engaged.";
+            #S3_tt2 = "Levels still might differ a bit depending on the distortion/saturation (THD).";
+            sat_button.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 2); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+            sat_button_click(2, 1, 1);
+            gfx_x += 30*zoom; gfx_y += 3*zoom;
+            gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+            gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+            gfx_x += 27*zoom; gfx_y += 8*zoom;
+            gfx_drawstr("KEEP LEVEL");
+
+        
+        sat_Hard.pot(1,1);
+              black();
+              gfx_setfont(1);
+              #S3Label = "CLIPPER";
+              sat_Hard.knoblabel(180, 1.15);
+              gfx_setfont(2);
+              #S3Label = "0";
+              sat_Hard.knoblabel(210, 1.1);
+              #S3Label = "3";
+              sat_Hard.knoblabel(295, 1.1);
+              #S3Label = "5";
+              sat_Hard.knoblabel(0, 1);
+              #S3Label = "7";
+              sat_Hard.knoblabel(65, 1.1);
+              #S3Label = "10";
+              sat_Hard.knoblabel(150, 1.1);
+        
+        ledon = saturation.clip_L > 0;
+        gfx_x -= 84*zoom; gfx_y += 6*zoom;
+        gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+        gfx_blit(7,0.23*zoom,0,0,1*ledon*120,120,120);
+        
+        ledon = saturation.clip_R > 0;
+        gfx_x += 80*zoom; //gfx_y += 9*zoom;
+        gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+        gfx_blit(7,0.23*zoom,0,0,1*ledon*120,120,120);
+        
+        
+        gfx_x = 660*zoom+150*zoom; gfx_y = 185*zoom; gfx_setfont(1);
+        gfx_drawstr("FIXED FILTERS");
+        
+             gfx_a = 1;gfx_setfont(1);
+             gfx_x = 790*zoom; gfx_y = 328*zoom;
+             ledon = saturation.Low.on;
+             gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+             #S3_tt1 = "Sub-bass is bossted a bit to make it more audible.";
+             #S3_tt2 = "This function does not add low harmonics.";
+             sat_f1.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 2); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+             sat_button_click(12, 1, 1);
+             gfx_x += 30*zoom; gfx_y += 3*zoom;
+             gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+             gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+             gfx_x += 27*zoom; gfx_y += 9*zoom;
+             gfx_drawstr("Extend Lows");
+             
+             gfx_a = 1;gfx_setfont(1);
+             gfx_x = 790*zoom; gfx_y = 288*zoom;
+             ledon = saturation.mud.on;
+             gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+             #S3_tt1 = "Removes some typical low-mid mud.";
+             #S3_tt2 = "This often makes close-mic vocals more natural.";
+             sat_f2.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 2); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+             sat_button_click(13, 1, 1);
+             gfx_x += 30*zoom; gfx_y += 3*zoom;
+             gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+             gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+             gfx_x += 27*zoom; gfx_y += 9*zoom;
+             gfx_drawstr("De - Mud");
+     
+             gfx_a = 1;gfx_setfont(1);
+             gfx_x = 790*zoom; gfx_y = 248*zoom;
+             ledon = saturation.harsh.on;
+             gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+             #S3_tt1 = "Removes some typical high-mid bite.";
+             #S3_tt2 = "This often makes signals softer and less aggressive.";
+             sat_f3.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 2); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+             sat_button_click(14, 1, 1);
+             gfx_x += 30*zoom; gfx_y += 3*zoom;
+             gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+             gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+             gfx_x += 27*zoom; gfx_y += 9*zoom;
+             gfx_drawstr("De - Harsh");
+      
+             gfx_a = 1;gfx_setfont(1);
+             gfx_x = 790*zoom; gfx_y = 208*zoom;
+             ledon = saturation.air.on;
+             gfx_blit(3,0.5*zoom,0,0,70*ledon,70,70);
+             #S3_tt1 = "Boosts (very) high frequencies.";
+             #S3_tt2 = "This gives more brilliance.";
+             sat_f4.gen_tt(gfx_x_old=gfx_x,gfx_y_old=gfx_y,35*zoom,35*zoom, 2); gfx_x = gfx_x_old; gfx_y = gfx_y_old;
+             sat_button_click(15, 1, 1);
+             gfx_x += 30*zoom; gfx_y += 3*zoom;
+             gfx_circle(gfx_x+14*zoom,gfx_y+14*zoom,5*zoom,1);
+             gfx_blit(7,0.23*zoom,0,0,4*ledon*120,120,120);
+             gfx_x += 27*zoom; gfx_y += 9*zoom;
+             gfx_drawstr("Air Boost");
+        
+        
+        sat_OutGain.pot(1,1);
+              black();
+              gfx_setfont(1);
+              #S3Label = "OUT GAIN";
+              sat_OutGain.knoblabel(180, 1);
+              #S3Label = "-32";
+              sat_OutGain.knoblabel(210, 1.1);
+              #S3Label = "-12";
+              sat_OutGain.knoblabel(295, 1.1);
+              #S3Label = "±0";
+              sat_OutGain.knoblabel(0, 1);
+              #S3Label = "12";
+              sat_OutGain.knoblabel(65, 1.1);
+              #S3Label = "32";
+              sat_OutGain.knoblabel(150, 1.1);
+
+       bildR = floor(max(0, min(148, (Saturation.Outmeter.dB_Val+20) * 149/40)) + .5);
+       gfx_x = 835*zoom+150*zoom; gfx_y = 85*zoom;
+       gfx_blit(5,0.5*zoom, 0, 0, 64*bildR, 300, 64);
+       gfx_y += 38*zoom;
+       gfx_drawstr("OUTPUT LEVEL", 0x01, gfx_x+150*zoom, gfx_y + gfx_texth);
+       
+       
+       
+       
+);
+
+
+
+
+
+
+
+
+
+
+modul2 == last_clicked_slot ? (
+
+
+rgb(20,20,20);
+gfx_rect(150*zoom,50*zoom,280*zoom,365*zoom);
+rgb(230,230,255);
+gfx_rect(155*zoom,55*zoom,270*zoom,355*zoom,0);
+
+gmeters_y = 70*zoom; gmeters_x = 170*zoom; gmeters_w=10*zoom; gmeters_gap = 5*zoom; gmeters_h = 325*zoom;
+
+
+
+lightgrey();
+gfx_rect(gmeters_x - gmeters_gap-zoom, gmeters_y-gmeters_gap-zoom, 4*gmeters_w + 8*gmeters_gap+2*zoom, gmeters_h+2*gmeters_gap+2*zoom);
+
+black();
+gfx_rect(gmeters_x - gmeters_gap, gmeters_y-gmeters_gap, 4*gmeters_w + 8*gmeters_gap, gmeters_h+2*gmeters_gap);
+
+
+
+db_step = 70/gmeters_h;
+cur_db = -60;
+tmp_loop = 0;
+loop(gmeters_h,
+
+cur_db >= ratio2db(gate1.threshold) && cur_db <ratio2db(gate1.threshold) + .4 ? (rgb(10,200,0); gfx_line(gmeters_x-gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x + 4*gmeters_w + 7*gmeters_gap-zoom, gmeters_y+gmeters_h-tmp_loop)); 
+//cur_db >= gate.gate_gateThresh && cur_db < gate.gate_gateThresh + .4 ? (rgb(0,180,0); gfx_line(gmeters_x-gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x + 4*gmeters_w + 7*gmeters_gap-zoom, gmeters_y+gmeters_h-tmp_loop)); 
+
+  db_to_color(cur_db);
+  Gate1L.inmeter.dB_Val >= cur_db ? gfx_line(gmeters_x, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w, gmeters_y+gmeters_h-tmp_loop);
+  Gate1R.inmeter.dB_Val >= cur_db ? gfx_line(gmeters_x+gmeters_w+gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w+gmeters_w+gmeters_gap, gmeters_y+gmeters_h-tmp_loop);
+  Gate1L.outmeter.dB_Val >= cur_db ? gfx_line(gmeters_x+2*gmeters_w+5*gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w+2*gmeters_w+5*gmeters_gap, gmeters_y+gmeters_h-tmp_loop);
+  Gate1R.outmeter.dB_Val >= cur_db ? gfx_line(gmeters_x+3*gmeters_w+6*gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w+3*gmeters_w+6*gmeters_gap, gmeters_y+gmeters_h-tmp_loop);
+
+cur_db += db_step;
+tmp_loop += 1;
+);
+
+gfx_setfont(1,"Arial",10*zoom,'b');
+lightgrey();
+tmp_loop = 0;
+cur_db = -70;
+loop(8,
+
+gfx_x = gmeters_x+gmeters_w*2+gmeters_gap; gfx_y = gmeters_y+gmeters_h-(tmp_loop*gmeters_h/7);
+gfx_a = 0.7;
+gfx_line(gmeters_x, gfx_y, gmeters_x+gmeters_w*2+gmeters_gap, gfx_y);
+gfx_line(gmeters_x+2*gmeters_w+5*gmeters_gap, gfx_y, gmeters_x+gmeters_w*2+gmeters_gap+2*gmeters_w+5*gmeters_gap, gfx_y);
+gfx_a = 1;
+gfx_y -= 6*zoom;
+gfx_drawstr(sprintf(#,"%.0f", cur_db+10) , 0x01, gfx_x + 4*gmeters_gap, gfx_y + 15*zoom);
+
+cur_db+=10;
+tmp_loop += 1;
+);
+
+
+Gate_Threshold.parameter_config     (17,       -60,      -60,    0,    300,   120,  160, 140,    0.85,  9);
+Gate_Threshold.pot(1,-1); // active (2 = int) .. nachkomme
+      gfx_setfont(4,"Arial",15*zoom,'b');
+      #S3Label = "THRESHOLD";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(0, 1.6); // position in deg, space
+      #S3Label = sprintf(#, "%.1f", slider(Gate_Threshold.slider));//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(180, 1); // position in deg, space  
+      gfx_setfont(2);
+      #S3Label = "-60";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(220, 1.25); // position in deg, space 
+      #S3Label = "-45";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(290, 1.25); // position in deg, space 
+      #S3Label = "-30";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(0, 1.1); // position in deg, space 
+      #S3Label = "-15";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(70, 1.25); // position in deg, space 
+      #S3Label = "0";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(140, 1.25); // position in deg, space 
+      #S3Label = "-";//#, "%.2f", scaled_slider);//"ATTACK";
+      tmp_loop = 237.5;
+      loop(16,
+      tmp_loop > 360 ? tmp_loop -= 360;
+      tmp_loop != 360 ? Gate_Threshold.knoblabel(tmp_loop, 1.1); // position in deg, space 
+      tmp_loop += 17.5;
+      );
+
+    #S3_tt1 = "This threshold needs to be exceeded to let the signal pass.";
+    Gate_Threshold.pot_tt(1);
+
+    
+      gfx_setfont(4,"Arial",15*zoom,'b');
+      gfx_x = 292*zoom; gfx_y = 220*zoom;
+      gfx_drawstr("ATTACK");
+      gfx_setfont(4,"Arial",13*zoom,'b');
+      S3Button(18, 1, 0, 292, 240,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "SLOW"; S3Button_Label(292,238,2); // xx, y, position 
+      S3Button(18, 0, 0, 292, 270,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "FAST"; S3Button_Label(292,268,2); // xx, y, position 
+      #S3_tt1 = "Slow fade-in when the gate opens"; G1_SA.button_tt(292,240,1);
+      #S3_tt1 = "Fast fade-in when the gate opens"; G1_FA.button_tt(292,270,1);
+      
+      gfx_setfont(4,"Arial",15*zoom,'b');
+      gfx_x = 292*zoom; gfx_y = 320*zoom;
+      gfx_drawstr("RELEASE");
+      gfx_setfont(4,"Arial",13*zoom,'b');
+      S3Button(19, 1, 0, 292, 340,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "SLOW"; S3Button_Label(292,338,2); // xx, y, position 
+      S3Button(19, 0, 0, 292, 370,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "FAST"; S3Button_Label(292,368,2); // xx, y, position 
+      #S3_tt1 = "Slow fade-out when the gate closes"; G1_SR.button_tt(292,338,1);
+      #S3_tt1 = "Fast fade-out when the gate closes"; G1_FR.button_tt(292,368,1);
+      
+      gfx_x = 390*zoom; gfx_y = 55*zoom;
+      lightgrey(); c_r = 6*zoom;
+      gfx_circle(gfx_x+17*zoom, gfx_y+17*zoom, c_r,0);
+      Gate1.gain == 1 ? (
+      gfx_blit(7,0.29*zoom,0,0,2*120,120,120);
+      ): Gate1.gain > 0.01 ? (
+      gfx_blit(7,0.29*zoom,0,0,4*120,120,120);
+      ):(
+      gfx_a = 0.4; gfx_blit(7,0.29*zoom,0,0,1*120,120,120); gfx_a = 1;
+      );
+
+);
+
+
+
+modul3 == last_clicked_slot ? (
+
+
+rgb(20,20,20);
+gfx_rect(150*zoom,50*zoom,280*zoom,365*zoom);
+rgb(230,230,255);
+gfx_rect(155*zoom,55*zoom,270*zoom,355*zoom,0);
+
+gmeters_y = 70*zoom; gmeters_x = 170*zoom; gmeters_w=10*zoom; gmeters_gap = 5*zoom; gmeters_h = 325*zoom;
+
+
+
+lightgrey();
+gfx_rect(gmeters_x - gmeters_gap-zoom, gmeters_y-gmeters_gap-zoom, 4*gmeters_w + 8*gmeters_gap+2*zoom, gmeters_h+2*gmeters_gap+2*zoom);
+
+black();
+gfx_rect(gmeters_x - gmeters_gap, gmeters_y-gmeters_gap, 4*gmeters_w + 8*gmeters_gap, gmeters_h+2*gmeters_gap);
+
+
+
+db_step = 70/gmeters_h;
+cur_db = -60;
+tmp_loop = 0;
+loop(gmeters_h,
+
+cur_db >= ratio2db(Gate2.threshold) && cur_db <ratio2db(Gate2.threshold) + .4 ? (rgb(10,200,0); gfx_line(gmeters_x-gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x + 4*gmeters_w + 7*gmeters_gap-zoom, gmeters_y+gmeters_h-tmp_loop)); 
+//cur_db >= gate.gate_gateThresh && cur_db < gate.gate_gateThresh + .4 ? (rgb(0,180,0); gfx_line(gmeters_x-gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x + 4*gmeters_w + 7*gmeters_gap-zoom, gmeters_y+gmeters_h-tmp_loop)); 
+
+  db_to_color(cur_db);
+  Gate2L.inmeter.dB_Val >= cur_db ? gfx_line(gmeters_x, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w, gmeters_y+gmeters_h-tmp_loop);
+  Gate2R.inmeter.dB_Val >= cur_db ? gfx_line(gmeters_x+gmeters_w+gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w+gmeters_w+gmeters_gap, gmeters_y+gmeters_h-tmp_loop);
+  Gate2L.outmeter.dB_Val >= cur_db ? gfx_line(gmeters_x+2*gmeters_w+5*gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w+2*gmeters_w+5*gmeters_gap, gmeters_y+gmeters_h-tmp_loop);
+  Gate2R.outmeter.dB_Val >= cur_db ? gfx_line(gmeters_x+3*gmeters_w+6*gmeters_gap, gmeters_y+gmeters_h-tmp_loop, gmeters_x+gmeters_w+3*gmeters_w+6*gmeters_gap, gmeters_y+gmeters_h-tmp_loop);
+
+cur_db += db_step;
+tmp_loop += 1;
+);
+
+gfx_setfont(1,"Arial",10*zoom,'b');
+lightgrey();
+tmp_loop = 0;
+cur_db = -70;
+loop(8,
+
+gfx_x = gmeters_x+gmeters_w*2+gmeters_gap; gfx_y = gmeters_y+gmeters_h-(tmp_loop*gmeters_h/7);
+gfx_a = 0.7;
+gfx_line(gmeters_x, gfx_y, gmeters_x+gmeters_w*2+gmeters_gap, gfx_y);
+gfx_line(gmeters_x+2*gmeters_w+5*gmeters_gap, gfx_y, gmeters_x+gmeters_w*2+gmeters_gap+2*gmeters_w+5*gmeters_gap, gfx_y);
+gfx_a = 1;
+gfx_y -= 6*zoom;
+gfx_drawstr(sprintf(#,"%.0f", cur_db+10) , 0x01, gfx_x + 4*gmeters_gap, gfx_y + 15*zoom);
+
+cur_db+=10;
+tmp_loop += 1;
+);
+
+
+Gate_Threshold.parameter_config     (21,       -60,      -60,    0,    300,   120,  160, 140,    0.85,  9);
+Gate_Threshold.pot(1,-1); // active (2 = int) .. nachkomme
+      gfx_setfont(4,"Arial",15*zoom,'b');
+      #S3Label = "THRESHOLD";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(0, 1.6); // position in deg, space
+      #S3Label = sprintf(#, "%.1f", slider(Gate_Threshold.slider));//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(180, 1); // position in deg, space  
+      gfx_setfont(2);
+      #S3Label = "-60";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(220, 1.25); // position in deg, space 
+      #S3Label = "-45";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(290, 1.25); // position in deg, space 
+      #S3Label = "-30";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(0, 1.1); // position in deg, space 
+      #S3Label = "-15";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(70, 1.25); // position in deg, space 
+      #S3Label = "0";//#, "%.2f", scaled_slider);//"ATTACK";
+      Gate_Threshold.knoblabel(140, 1.25); // position in deg, space 
+      #S3Label = "-";//#, "%.2f", scaled_slider);//"ATTACK";
+      tmp_loop = 237.5;
+      loop(16,
+      tmp_loop > 360 ? tmp_loop -= 360;
+      tmp_loop != 360 ? Gate_Threshold.knoblabel(tmp_loop, 1.1); // position in deg, space 
+      tmp_loop += 17.5;
+      );
+    #S3_tt1 = "This threshold needs to be exceeded to let the signal pass.";
+    Gate_Threshold.pot_tt(1);
+
+      gfx_setfont(4,"Arial",15*zoom,'b');
+      gfx_x = 292*zoom; gfx_y = 220*zoom;
+      gfx_drawstr("ATTACK");
+      gfx_setfont(4,"Arial",13*zoom,'b');
+      S3Button(22, 1, 0, 292, 240,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "SLOW"; S3Button_Label(292,238,2); // xx, y, position 
+      S3Button(22, 0, 0, 292, 270,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "FAST"; S3Button_Label(292,268,2); // xx, y, position 
+      #S3_tt1 = "Slow fade-in when the gate opens"; G1_SA.button_tt(292,240,1);
+      #S3_tt1 = "Fast fade-in when the gate opens"; G1_FA.button_tt(292,270,1);
+      
+      gfx_setfont(4,"Arial",15*zoom,'b');
+      gfx_x = 292*zoom; gfx_y = 320*zoom;
+      gfx_drawstr("RELEASE");
+      gfx_setfont(4,"Arial",13*zoom,'b');
+      S3Button(23, 1, 0, 292, 340,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "SLOW"; S3Button_Label(292,338,2); // xx, y, position 
+      S3Button(23, 0, 0, 292, 370,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "FAST"; S3Button_Label(292,368,2); // xx, y, position 
+      #S3_tt1 = "Slow fade-out when the gate closes"; G1_SR.button_tt(292,338,1);
+      #S3_tt1 = "Fast fade-out when the gate closes"; G1_FR.button_tt(292,368,1);
+      
+      gfx_x = 390*zoom; gfx_y = 55*zoom;
+      lightgrey(); c_r = 6*zoom;
+      gfx_circle(gfx_x+17*zoom, gfx_y+17*zoom, c_r,0);
+      Gate2.gain == 1 ? (
+      gfx_blit(7,0.29*zoom,0,0,2*120,120,120);
+      ): Gate2.gain > 0.01 ? (
+      gfx_blit(7,0.29*zoom,0,0,4*120,120,120);
+      ):(
+      gfx_a = 0.4; gfx_blit(7,0.29*zoom,0,0,1*120,120,120); gfx_a = 1;
+      );
+
+);
+
+
+
+
+
+Modul4 == last_clicked_slot ? (
+
+gfx_x = 150*zoom; gfx_y = 50*zoom;
+gfx_blit(12,zoom*0.5,0,1300,0,1350,500);// HINTERGRUND
+black();
+gfx_a = 0.3;
+gfx_rect(150*zoom,50*zoom, 675*zoom, 250*zoom);
+gfx_a=1;
+
+lightgrey();
+   gfx_roundrect(150*zoom+10*zoom, 58*zoom, 655*zoom, 230*zoom, 7*zoom);
+   gfx_roundrect(150*zoom+11*zoom, 58*zoom+zoom, 653*zoom, 228*zoom, 7*zoom);
+
+Drive_InGain.parameter_config     (25,       0,        -24,    24,    200,  97, 200,    200,    1.2,       11);
+Drive_Drive.parameter_config      (26,       0,          0,    10,    350,  97, 200,    200,    1.2,       10);
+Drive_OutGain.parameter_config    (27,       0,        -24,    24,    500,  97, 200,    200,    1.2,       11);
+
+    #S3_tt1 = "Input gain for the drive stage.";
+    #S3_tt2 = "This can also hit a clipper at 0dbfs.";
+    Drive_InGain.pot_tt(2);
+    #S3_tt1 = "Applies a diode like fuzz-drive effect.";
+    Drive_Drive.pot_tt(1);
+    #S3_tt1 = "Gain staging output for the drive.";
+    #S3_tt2 = "This can also hit a clipper at 0dbfs.";
+    Drive_OutGain.pot_tt(2);
+    
+gfx_setfont(4,"Arial",15*zoom,'b');
+Drive_Ingain.pot(1,1);
+lightgrey();
+      #S3Label = "IN GAIN";//#, "%.2f", scaled_slider);//"ATTACK";
+      Drive_Ingain.knoblabel(180, 1.2); // position in deg, space 
+Drive_Drive.pot(1,1);
+lightgrey();
+      #S3Label = "DRIVE";//#, "%.2f", scaled_slider);//"ATTACK";
+      Drive_Drive.knoblabel(180, 1.2); // position in deg, space 
+Drive_Outgain.pot(1,1);
+lightgrey();
+      #S3Label = "OUT GAIN";//#, "%.2f", scaled_slider);//"ATTACK";
+      Drive_Outgain.knoblabel(180, 1.2); // position in deg, space 
+      
+
+      gfx_x = Drive_Ingain.xIn*zoom+80*zoom; gfx_y = Drive_Ingain.yIn*zoom +149*zoom;
+      lightgrey(); c_r = 6*zoom;
+      gfx_circle(gfx_x+17*zoom, gfx_y+17*zoom, c_r,0);
+      ledon = Distortion.dist_in_clips > 0;
+      gfx_blit(7,0.29*zoom,0,0,1*ledon*120,120,120);
+      gfx_setfont(2);
+      gfx_y += 11*zoom; gfx_x -= 46*zoom;
+      gfx_drawstr("CLIPPING");
+   
+       gfx_x = Drive_Outgain.xIn*zoom+80*zoom; gfx_y = Drive_Outgain.yIn*zoom +149*zoom;
+       lightgrey(); c_r = 6*zoom;
+       gfx_circle(gfx_x+17*zoom, gfx_y+17*zoom, c_r,0);
+       ledon = Distortion.dist_out_clips > 0;
+       gfx_blit(7,0.29*zoom,0,0,1*ledon*120,120,120);
+       gfx_setfont(2);
+       gfx_y += 11*zoom; gfx_x -= 46*zoom;
+       gfx_drawstr("CLIPPING");
+   
+   
+   
+   
+      gfxSize=120*zoom;;
+      
+      gfx_r=gfx_g=gfx_b=0; gfx_a=1;
+      gfx_x=sgfx_x=660*zoom; gfx_y=sgfx_y=97*zoom;
+      
+      black(); gfx_rectto(gfx_x+gfxsize,gfx_y+gfxsize);
+      
+      gfx_r=gfx_g=gfx_b=0.5; gfx_a=1;
+      gfx_x=sgfx_x+gfxSize/2;
+      gfx_y=sgfx_y;
+      gfx_lineto(sgfx_x+gfxSize/2,sgfx_y+gfxSize,0);
+      gfx_x=sgfx_x; gfx_y=sgfx_y+gfxSize/2;
+      gfx_lineto(sgfx_x+gfxSize,sgfx_y+gfxSize/2,0);
+      
+      //gfx_r=0.5; gfx_g=1; gfx_b=0; 
+      gfx_a=1;
+      
+      gfx_x=sgfx_x;
+      gfx_y=sgfx_y+gfxSize;
+      x = -1; 
+      while(
+      y = -((1+distortion.kdrive)*x/(1+distortion.kdrive*abs(x)));
+      abs(x) <= db2ratio(Drive.meter.dB_Val) ? rgb(50,255,150) : rgb(50,170,50);
+      gfx_lineto(sgfx_x+x*gfxSize/2+gfxSize/2,sgfx_y+y*gfxSize/2+gfxSize/2,1);
+        gfx_line(gfx_x, max(sgfx_y,gfx_y-zoom), gfx_x, min(sgfx_y+gfxSize,gfx_y+3*zoom));
+      (x+=0.001) <= 1;
+      );
+      //gfx_lineto(sgfx_x+gfxSize-1,sgfx_y+0,1);
+      lightgrey(); gfx_a=1;
+      gfx_rect(sgfx_x-2*zoom, sgfx_y-2*zoom, gfxSize+4*zoom, 2*zoom);
+      gfx_rect(sgfx_x-2*zoom, sgfx_y+gfxsize, gfxSize+4*zoom, 2*zoom);
+      gfx_rect(sgfx_x-2*zoom, sgfx_y-2*zoom, 2*zoom, gfxSize+4*zoom);
+      gfx_rect(sgfx_x+gfxSize, sgfx_y-2*zoom, 2*zoom, gfxSize+4*zoom);
+      
+      
+      
+      
+);
+
+
+
+
+
+
+
+
+
+
+
+
+
+modul5 == last_clicked_slot ? (
+
+
+rgb(20,20,20);
+gfx_rect(150*zoom,50*zoom,430*zoom,185*zoom);
+rgb(230,230,255);
+gfx_rect(155*zoom,55*zoom,420*zoom,175*zoom,0);
+
+gmeters_y = 70*zoom; gmeters_x = 170*zoom; gmeters_w=10*zoom; gmeters_gap = 5*zoom; gmeters_h = 325*zoom;
+
+
+
+
+
+Noise_Level.parameter_config     (29,       -80,      -80,    0,    200,   120,  160, 140,    0.85,  9);
+Noise_Level.pot(1,-1); // active (2 = int) .. nachkomme
+      gfx_setfont(4,"Arial",15*zoom,'b');
+      #S3Label = "NOISE LEVEL";//#, "%.2f", scaled_slider);//"ATTACK";
+      Noise_Level.knoblabel(0, 1.6); // position in deg, space
+      #S3Label = sprintf(#, "%.1f", slider(Noise_Level.slider));//#, "%.2f", scaled_slider);//"ATTACK";
+      Noise_Level.knoblabel(180, 1); // position in deg, space  
+      gfx_setfont(2);
+      #S3Label = "OFF";//#, "%.2f", scaled_slider);//"ATTACK";
+      Noise_Level.knoblabel(220, 1.25); // position in deg, space 
+      #S3Label = "-60";//#, "%.2f", scaled_slider);//"ATTACK";
+      Noise_Level.knoblabel(290, 1.25); // position in deg, space 
+      #S3Label = "-40";//#, "%.2f", scaled_slider);//"ATTACK";
+      Noise_Level.knoblabel(0, 1.1); // position in deg, space 
+      #S3Label = "-20";//#, "%.2f", scaled_slider);//"ATTACK";
+      Noise_Level.knoblabel(70, 1.25); // position in deg, space 
+      #S3Label = "0";//#, "%.2f", scaled_slider);//"ATTACK";
+      Noise_Level.knoblabel(140, 1.25); // position in deg, space 
+      #S3Label = "-";//#, "%.2f", scaled_slider);//"ATTACK";
+      tmp_loop = 237.5;
+      loop(16,
+      tmp_loop > 360 ? tmp_loop -= 360;
+      tmp_loop != 360 ? Noise_Level.knoblabel(tmp_loop, 1.1); // position in deg, space 
+      tmp_loop += 17.5;
+      );
+
+    #S3_tt1 = "Adds a white noise to the signal.";
+    #S3_tt2 = "This is the knob for the noise level.";
+    Noise_Level.pot_tt(2);
+    
+      gfx_setfont(4,"Arial",13*zoom,'b');
+      S3Button(30, 1, 1, 330, 110,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "ONLY WHEN SIGNAL"; S3Button_Label(335,108,2); // xx, y, position 
+      S3Button(31, 1, 1, 330, 145,6); //slider, onvalue, toggle to 0, posx, posy, png 
+      #S3Label = "GENERATE STEREO NOISE"; S3Button_Label(335,142,2); // xx, y, position 
+      #S3_tt1 = "Noise is only added if there is signal going on."; 
+      #S3_tt2 = "You can use the input gate to get better control."; 
+      Autoblack.button_tt(335,110,2);
+      #S3_tt1 = "Generates different noises on L/R channel."; STNois.button_tt(335,142,1);
+
+);
+
+
+
+
+
+
+
+
+modul6 == last_clicked_slot ? (
+
+gfx_x= box_x; gfx_y = box_y;
+gfx_blit(0,0.7*zoom,0,0,0,900,320);
+
+black();
+gfx_rect(155*zoom, 55*zoom, 620*zoom, 2*zoom);
+gfx_rect(155*zoom, 55*zoom, 2*zoom, 214*zoom);
+gfx_rect(155*zoom+618*zoom, 55*zoom, 2*zoom, 214*zoom);
+gfx_rect(155*zoom, 214*zoom+55*zoom, 620*zoom, 2*zoom);
+
+Phone_Freq.parameter_config     (33,       5,        0,     10,    200,   95,  160, 200,    1.5,  13);
+Phone_Mix.parameter_config      (35,       50,      0,     100,    430,   95,  160, 200,    1.5,  13);
+Phone_Out.parameter_config      (36,       0,       -25,     25,    600,   95,  160, 200,    1.5,  13);
+
+
+    
+Phone_freq.pot(1,1); // active (2 = int) .. nachkomme
+black();
+      gfx_setfont(4,"Arial",16*zoom,'b');
+      #S3Label = "FREQUENCY";//#, "%.2f", scaled_slider);//"ATTACK";
+      #S3_tt1 = "Center Frequency for the phone effect";
+      Phone_freq.pot_tt(1);
+      Phone_freq.knoblabel(180, 1); // position in deg, space    
+      gfx_setfont(1);
+      #S3Label = "0";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(220, 0.95); // position in deg, space 
+      #S3Label = "1";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(248, 0.95); // position in deg, space 
+      #S3Label = "2";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(276, 0.95); // position in deg, space 
+      #S3Label = "3";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(304, 0.95); // position in deg, space
+      #S3Label = "4";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(332, 0.95); // position in deg, space 
+      #S3Label = "5";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(0, 0.85); // position in deg, space 
+      #S3Label = "6";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(28, 0.95); // position in deg, space 
+      #S3Label = "7";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(56, 0.95); // position in deg, space 
+      #S3Label = "8";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(84, 0.95); // position in deg, space 
+      #S3Label = "9";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(114, 0.95); // position in deg, space 
+      #S3Label = "10";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_freq.knoblabel(140, 0.95); // position in deg, space 
+      
+Phone_mix.pot(1,1); // active (2 = int) .. nachkomme
+black();
+      gfx_setfont(4,"Arial",16*zoom,'b');
+      #S3Label = "MIX FX";//#, "%.2f", scaled_slider);//"ATTACK";
+      #S3_tt1 = "Dry / wet mix";
+      Phone_mix.pot_tt(1);
+      Phone_mix.knoblabel(180, 1); // position in deg, space    
+      gfx_setfont(1);
+      #S3Label = "0";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(220, 0.95); // position in deg, space 
+      #S3Label = "10";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(248, 0.95); // position in deg, space 
+      #S3Label = "20";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(276, 0.95); // position in deg, space 
+      #S3Label = "30";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(304, 0.95); // position in deg, space
+      #S3Label = "40";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(332, 0.95); // position in deg, space 
+      #S3Label = "50";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(0, 0.85); // position in deg, space 
+      #S3Label = "60";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(28, 0.95); // position in deg, space 
+      #S3Label = "70";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(56, 0.95); // position in deg, space 
+      #S3Label = "80";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(84, 0.95); // position in deg, space 
+      #S3Label = "90";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(114, 0.95); // position in deg, space 
+      #S3Label = "100";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_mix.knoblabel(140, 0.95); // position in deg, space 
+
+
+Phone_Out.pot(1,1); // active (2 = int) .. nachkomme
+black();
+      gfx_setfont(4,"Arial",16*zoom,'b');
+      #S3Label = "OUT TRIM";//#, "%.2f", scaled_slider);//"ATTACK";
+      #S3_tt1 = "Output gain (can drive a clipper)";
+      Phone_Out.pot_tt(1);
+      Phone_Out.knoblabel(180, 1); // position in deg, space    
+      gfx_setfont(1);
+      #S3Label = "-25";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(220, 0.95); // position in deg, space 
+      #S3Label = "-20";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(248, 0.95); // position in deg, space 
+      #S3Label = "-15";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(276, 0.95); // position in deg, space 
+      #S3Label = "-10";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(304, 0.95); // position in deg, space
+      #S3Label = "-5";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(332, 0.95); // position in deg, space 
+      #S3Label = "±0";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(0, 0.85); // position in deg, space 
+      #S3Label = "5";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(28, 0.95); // position in deg, space 
+      #S3Label = "10";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(56, 0.95); // position in deg, space 
+      #S3Label = "15";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(84, 0.95); // position in deg, space 
+      #S3Label = "20";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(114, 0.95); // position in deg, space 
+      #S3Label = "25";//#, "%.2f", scaled_slider);//"ATTACK";
+      Phone_Out.knoblabel(140, 0.95); // position in deg, space 
+
+  
+  gfx_setfont(4,"Arial",13*zoom,'b');
+  S3Button(34, 0, 1, 353, 150,6); //slider, onvalue, toggle to 0, posx, posy, png 
+  #S3Label = "NARROW"; S3Button_Label(355,150,1); // xx, y, position 
+  #S3_tt1 = "Makes the frequency band narrow, stronger effect."; Narrow.button_tt(353,150,1);
+  
+  gfx_setfont(4,"Arial",13*zoom,'b');
+  S3Button(34, 1, 1, 353, 180,6); //slider, onvalue, toggle to 0, posx, posy, png 
+  #S3Label = "WIDE"; S3Button_Label(355,185,3); // xx, y, position 
+  #S3_tt1 = "Makes the frequency band wide, midrange effect."; Wide.button_tt(353,180,1);
+  
+);
+
+
+
+
+
+Modul7 == last_clicked_slot ? (
+
+rgb(210,210,210);
+gfx_rect(150*zoom, 50*zoom, 315*zoom, 230*zoom);
+rgb(10,40,170);
+gfx_rect(152*zoom, 52*zoom, 311*zoom, 226*zoom);
+
+
+      
+      
+      Digital_Bits.parameter_config  (38,     16,        1,  16,    180,   150,  160, 201,    1.36,  14);
+      Digital_Nyq.parameter_config   (39,     22050,   100,22050,    320,   150,  160, 201,    1.36,  14);
+      
+      #S3_tt1 = "Reduces the audio resolution.";
+      #S3_tt2 = "This emulates early digital converters.";
+      Digital_Bits.pot_tt(2);
+      
+      #S3_tt1 = "Reduces the maximum frequency resolution.";
+      #S3_tt2 = "This also causes aliasing below.";
+      #S3_tt3 = "This makes retro digital sounds from late 70s / early 80s.";
+      Digital_Nyq.pot_tt(3);
+      
+  
+      rgb(210,210,210);
+      
+      Digital_Bits.pot(1,-1); // active (2 = int) .. nachkomme
+            gfx_setfont(4,"Arial",15*zoom,'b');
+            #S3Label = "BIT CRUSH";//#, "%.2f", scaled_slider);//"ATTACK";
+            Digital_Bits.knoblabel(0, 1.1); // position in deg, space  
+            #S3Label = ".";//#, "%.2f", scaled_slider);//"ATTACK";
+            tmp_loop = 220;
+            loop(9,
+            tmp_loop > 360 ? tmp_loop -= 360;
+            Digital_Bits.dot(tmp_loop, 0.9);
+            gfx_circle(gfx_x,gfx_y,2*zoom,1);
+            tmp_loop += 35;
+            );
+            
+            
+     Digital_Nyq.pot(1,-1); // active (2 = int) .. nachkomme
+           gfx_setfont(4,"Arial",15*zoom,'b');
+           #S3Label = "NYQ CRUSH";//#, "%.2f", scaled_slider);//"ATTACK";
+           Digital_Nyq.knoblabel(0, 1.1); // position in deg, space  
+           #S3Label = ".";//#, "%.2f", scaled_slider);//"ATTACK";
+           tmp_loop = 220;
+           loop(9,
+           tmp_loop > 360 ? tmp_loop -= 360;
+           Digital_Nyq.dot(tmp_loop, 0.9);
+           gfx_circle(gfx_x,gfx_y,2*zoom,1);
+           tmp_loop += 35;
+           );       
+            
+      
+      
+      
+      black();
+      gfx_rect(gfx_x=gfx_x_old=180*zoom, gfx_y=70*zoom, 110*zoom, 37*zoom);
+      gfx_r = 1; gfx_g =0.2; gfx_b = 0.2;
+      gfx_a = 0.2;
+      gfx_x = gfx_x+18*zoom; gfx_y += 5*zoom;
+      plot_number(8, 1, 25*zoom);
+      //gfx_x = 571*zoom; gfx_y = 165*zoom;
+      plot_number(8, 1, 25*zoom);
+      
+      gfx_a = 1;
+       gfx_x = gfx_x_old+18*zoom;
+       floor(slider38) < 16 ? plot_number(floor(slider38/10), 1, 25*zoom);
+       //gfx_x = 571*zoom; gfx_y = 165*zoom;
+       floor(slider38) < 16 ? plot_number(floor(slider38) < 10 ? floor(slider38) : floor(slider38-10), 1, 25*zoom);
+       
+
+     
+     black();
+     gfx_rect(gfx_x=320*zoom, gfx_y=70*zoom, 110*zoom, 37*zoom);
+     gfx_freq = gfx_freq2 = floor(slider39);
+     gfx_r = 1; gfx_g =0.2; gfx_b = 0.2;
+     gfx_a = 0.2; gfx_y = 75*zoom;
+     gfx_x = gfx_x_old = gfx_x-11*zoom; 
+     plot_number(8, 1, 25*zoom);
+     gfx_x += 0*zoom;
+     plot_number(8, 1, 25*zoom);
+     gfx_x += 0*zoom;
+     plot_number(8, 1, 25*zoom);
+     gfx_x += 0*zoom;
+     plot_number(8, 1, 25*zoom);
+     gfx_x += 0*zoom;
+     plot_number(8, 1, 25*zoom);
+    
+
+     gfx_a = 1; gfx_y = 75*zoom;
+     gfx_freq < 22050 ? (
+     gfx_x =gfx_x_old;
+     gfx_freq > 9999 ? (plot_number(floor(gfx_freq/10000), 1, 25*zoom); gfx_freq2 -= 10000*floor(gfx_freq2/10000));
+     gfx_x = gfx_x_old+20*zoom;
+     gfx_freq > 999 ? (plot_number(floor(gfx_freq2/1000), 1, 25*zoom); gfx_freq2 -= 1000*floor(gfx_freq2/1000));
+     gfx_x = gfx_x_old+40*zoom;
+     gfx_freq > 99 ? (plot_number(floor(gfx_freq2/100), 1, 25*zoom); gfx_freq2 -= 100*floor(gfx_freq2/100));
+     gfx_x = gfx_x_old+60*zoom;
+     gfx_freq > 9 ? (plot_number(floor(gfx_freq2/10), 1, 25*zoom); gfx_freq2 -= 10*floor(gfx_freq2/10));
+     gfx_x = gfx_x_old+80*zoom;
+     plot_number(gfx_freq2, 1, 25*zoom);
+     );
+     
+);
+
+
+
+
+////////////////////////////////// PLUGIN GENERAL ---
+gfx_x = 19*zoom; gfx_y = 260*zoom;
+gfx_blit(8,zoom*0.9,0);
+
+gfx_setfont(1);
+lightgrey(); gfx_setfont(3,"Arial",14*zoom,'b');
+
+//gfx_rect(150*zoom, 50*zoom, 1100*zoom, 500*zoom,0);
+
+module_x = 10*zoom; module_y = 50*zoom; module_w = 130*zoom; module_h = 28*zoom;
+
+Modul1 == slot_collision || Modul1 == startslot ? orange() : lightgrey(); Modul1 == last_clicked_slot ? rgb(220,220,200);
+gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul1-1)*module_h, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("Saturation");
+Modul2 == slot_collision || Modul2 == startslot  ? orange() : lightgrey(); Modul2 == last_clicked_slot ? rgb(220,220,200);
+gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul2-1)*module_h, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("Gate 1");
+Modul3 == slot_collision || Modul3 == startslot  ? orange() : lightgrey(); Modul3 == last_clicked_slot ? rgb(220,220,200);
+gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul3-1)*module_h, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("Gate 2");
+Modul4 == slot_collision || Modul4 == startslot  ? orange() : lightgrey(); Modul4 == last_clicked_slot ? rgb(220,220,200);
+gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul4-1)*module_h, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("Drive");
+Modul5 == slot_collision || Modul5 == startslot  ? orange() : lightgrey(); Modul5 == last_clicked_slot ? rgb(220,220,200);
+gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul5-1)*module_h, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("Noise");
+Modul6 == slot_collision || Modul6 == startslot  ? orange() : lightgrey(); Modul6 == last_clicked_slot ? rgb(220,220,200);
+gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul6-1)*module_h, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("Phone FX");
+Modul7 == slot_collision || Modul7 == startslot  ? orange() : lightgrey(); Modul7 == last_clicked_slot ? rgb(220,220,200);
+gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul7-1)*module_h, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("BIT / NYQ");
+Modul8 == slot_collision || Modul8 == startslot  ? orange() : lightgrey(); Modul8 == last_clicked_slot ? rgb(220,220,200);
+//gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul8-1)*module_h, module_w, module_h,7*zoom); 
+//gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("");
+//Modul9 == slot_collision || Modul9 == startslot  ? orange() : lightgrey(); Modul9 == last_clicked_slot ? rgb(220,220,200);
+//gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul9-1)*module_h, module_w, module_h,7*zoom); 
+//gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("");
+//Modul10 == slot_collision || Modul10== startslot  ? orange() : lightgrey(); Modul10== last_clicked_slot ? rgb(220,220,200);
+//gfx_roundrect(gfx_x=module_x,gfx_y = module_y + (Modul10-1)*module_h, module_w, module_h,7*zoom); 
+//gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("");
+//last_clicked_slot == 11 ? rgb(220,220,200) : lightgrey();;
+//gfx_roundrect(gfx_x=module_x,gfx_y = module_y + 10.5*module_h, module_w, module_h,7*zoom); 
+//gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("METERING");
+lightgrey();
+gfx_roundrect(gfx_x=module_x,gfx_y = 382*zoom, module_w, module_h,7*zoom); 
+gfx_x += 50*zoom; gfx_y += 5*zoom; gfx_drawstr("BYP. ALL");
+
+lightgrey();
+      S3Button(16, 1, 1, (module_x)/zoom + 6, (module_y + (Modul1-1)*module_h)/zoom - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      S3Button(20, 1, 1, (module_x)/zoom + 6, (module_y + (Modul2-1)*module_h)/zoom - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      S3Button(24, 1, 1, (module_x)/zoom + 6, (module_y + (Modul3-1)*module_h)/zoom - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      S3Button(28,1, 1, (module_x)/zoom + 6, (module_y + (Modul4-1)*module_h)/zoom - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      S3Button(32,1, 1, (module_x)/zoom + 6, (module_y + (Modul5-1)*module_h)/zoom - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      S3Button(37, 1, 1, (module_x)/zoom + 6, (module_y + (Modul6-1)*module_h)/zoom - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      S3Button(40,1, 1, (module_x)/zoom + 6, (module_y + (Modul7-1)*module_h)/zoom - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      //S3Button(87,1, 1, (module_x)/zoom + 6, (module_y + (Modul8-1)*module_h)/zoom - 6, 2); //slider, onvalue, toggle to 0, posx, posy, png 
+      //S3Button(30,1, 1, (module_x)/zoom + 6, (module_y + (Modul9-1)*module_h)/zoom - 6, 2); //slider, onvalue, toggle to 0, posx, posy, png 
+      S3Button(41,1, 1, (module_x)/zoom + 6, 382 - 6, 6); //slider, onvalue, toggle to 0, posx, posy, png 
+      //S3Button(78,1, 1, (module_x)/zoom + 6, (module_y + (Modul10-1)*module_h)/zoom - 6, 2); //slider, onvalue, toggle to 0, posx, posy, png 
+      //slider(LUFS_Startslider+7) < 2 ? S3Button(LUFS_Startslider+7,1, 1, (module_x)/zoom + 6, (module_y + (10.5)*module_h)/zoom - 6, 2); //slider, onvalue, toggle to 0, posx, posy, png 
+      //slider(LUFS_Startslider+7) == 2 ? S3Button(LUFS_Startslider+7,2, 1, (module_x)/zoom + 6, (module_y + (10.5)*module_h)/zoom - 6, 2);
+      
+      //g_collision(module_x+50*zoom, module_y+ (10.5)*module_h, module_w-50*zoom, module_h) && mouseclick == 1 ? (
+      //  last_clicked_slot = 11;
+      //);
+      
+      
+      //#S3Label = "VU"; S3Button_Label(300,330,1); // xx, y, position
+      
+      
+startslot == 0 ? startslot = -1;
+g_collision(module_x+50*zoom, module_y, module_w-50*zoom, 7*module_h) && startslot == -1 ? (
+ slot_collision = 1+floor((mouse_y - module_y)/module_h);
+ mouseClick == 1 ? startslot = slot_collision;
+):(
+ slot_collision = -1;
+);
+
+startslot > -1 ? (
+  zielslot = max(1,min(7,1+floor((mouse_y - module_y)/module_h)));
+  
+  green();
+  zielslot < startslot ? gfx_rect(module_x+module_w, module_y + (zielslot-1)*module_h -zoom, 30*zoom, 3*zoom);
+  zielslot > startslot ? gfx_rect(module_x+module_w, module_y + (zielslot)*module_h -zoom, 30*zoom, 3*zoom);
+
+  zielslot != startslot && mouseClick == -1 ? (
+      Modul1 == startslot ? Modul1 = -1;
+      Modul2 == startslot ? Modul2 = -1;
+      Modul3 == startslot ? Modul3 = -1;
+      Modul4 == startslot ? Modul4 = -1;
+      Modul5 == startslot ? Modul5 = -1;
+      Modul6 == startslot ? Modul6 = -1;
+      Modul7 == startslot ? Modul7 = -1;
+      Modul8 == startslot ? Modul8 = -1;
+      Modul9 == startslot ? Modul9 = -1;
+      Modul10== startslot ? Modul10= -1;
+      
+      startslot < zielslot ? (
+          Modul1 > startslot && Modul1 <= zielslot ? Modul1 -= 1;
+          Modul2 > startslot && Modul2 <= zielslot ? Modul2 -= 1;
+          Modul3 > startslot && Modul3 <= zielslot ? Modul3 -= 1;
+          Modul4 > startslot && Modul4 <= zielslot ? Modul4 -= 1;
+          Modul5 > startslot && Modul5 <= zielslot ? Modul5 -= 1;
+          Modul6 > startslot && Modul6 <= zielslot ? Modul6 -= 1;
+          Modul7 > startslot && Modul7 <= zielslot ? Modul7 -= 1;
+          Modul8 > startslot && Modul8 <= zielslot ? Modul8 -= 1;
+          Modul9 > startslot && Modul9 <= zielslot ? Modul9 -= 1;
+          Modul10> startslot && Modul10<= zielslot ? Modul10-= 1;
+      ):(
+          Modul1 < startslot && Modul1 >= zielslot ? Modul1 += 1;
+          Modul2 < startslot && Modul2 >= zielslot ? Modul2 += 1;
+          Modul3 < startslot && Modul3 >= zielslot ? Modul3 += 1;
+          Modul4 < startslot && Modul4 >= zielslot ? Modul4 += 1;
+          Modul5 < startslot && Modul5 >= zielslot ? Modul5 += 1;
+          Modul6 < startslot && Modul6 >= zielslot ? Modul6 += 1;
+          Modul7 < startslot && Modul7 >= zielslot ? Modul7 += 1;
+          Modul8 < startslot && Modul8 >= zielslot ? Modul8 += 1;
+          Modul9 < startslot && Modul9 >= zielslot ? Modul9 += 1;
+          Modul10< startslot && Modul10>= zielslot ? Modul10+= 1;
+      );
+      
+      Modul1 == -1 ? Modul1 = Zielslot;
+      Modul2 == -1 ? Modul2 = Zielslot;
+      Modul3 == -1 ? Modul3 = Zielslot;
+      Modul4 == -1 ? Modul4 = Zielslot;
+      Modul5 == -1 ? Modul5 = Zielslot;
+      Modul6 == -1 ? Modul6 = Zielslot;
+      Modul7 == -1 ? Modul7 = Zielslot;
+      Modul8 == -1 ? Modul8 = Zielslot;
+      Modul9 == -1 ? Modul9 = Zielslot;
+      Modul10== -1 ? Modul10= Zielslot;
+      
+     
+      generics_push(1, Modul1);
+      generics_push(2, Modul2);
+      generics_push(3, Modul3);
+      generics_push(4, Modul4);
+      generics_push(5, Modul5);
+      generics_push(6, Modul6);
+      generics_push(7, Modul7);
+      generics_push(8, Modul8);
+      generics_push(9, Modul9);
+      generics_push(10, Modul10);
+     
+  ):(
+    last_clicked_slot = startslot;
+  );
+  
+);
+
+
+
+
+
+
+
+   //////////////////////////////////////////  MENU MENU ////////////////////////////////////////////////
+   last_clicked_item = -1;
+   Helpshow ? mouse_cap ? (helpshow = 0;last_clicked_item = -1);
+   menu_x = 5; menu_y =10;
+  gfx_setfont(1,"Arial",14*zoom,'i');
+  gfx_x = menu_x * zoom; gfx_y = menu * zoom; gfx_a=1;
+  //gfx_blit(menu,zoom/2,0);
+  
+  rgb(40,40,40);
+  gfx_rect(0,0,gfx_w,48*zoom);
+
+  lightgrey(); //red();
+  gfx_roundrect(menu_x * zoom, (menu_y + 5) * zoom, 20*zoom, 20*zoom, 0, 1);
+  gfx_line((menu_x+3)*zoom, (menu_y + 11)*zoom, (menu_x+17)*zoom, (menu_y + 11)*zoom);
+  gfx_line((menu_x+3)*zoom, (menu_y + 15)*zoom, (menu_x+17)*zoom, (menu_y + 15)*zoom);
+  gfx_line((menu_x+3)*zoom, (menu_y + 19)*zoom, (menu_x+17)*zoom, (menu_y + 19)*zoom);
+  
+  gfx_setfont(1,"Arial",14*zoom,'b');
+  
+
+  lightgrey(); gfx_x = menu_x * zoom + 30*zoom;gfx_y += 19*zoom;
+  gfx_drawstr("TUKAN STUDIOS  -  CHRUSH "); 
+  lakeblue(); gfx_drawstr(" SERIES 3   ");
+  gfx_setfont(1,"Arial",12*zoom,'b');
+   
+  link_group ? (
+    gfx_y += 2*zoom;
+    rgb_palette(Link_group);// gfx_a = 0.7;
+    gfx_drawstr("JOINS GROUP "); gfx_drawstr(sprintf(#,"%i", link_group));
+  );
+
+
+  
+   mouseClick ? (
+    g_collision(menu_x*zoom, (menu_y+5) * zoom, 20*zoom, 20*zoom) ? (
+     gfx_x = menu_x*zoom;
+     gfx_y = (menu_y+20)*zoom;
+      
+       #item2 =">Processing|";#allitems = #item2;
+      while_playing == 1 ? (#item2 = "!On Playback|"):(#item2 = "On Playback|");#allitems += #item2;
+      while_recording == 1 ? (#item2 = "!On Recording|"):(#item2 = "On Recording|");#allitems += #item2;
+      while_stopped == 1 ? (#item2 = "<!On Stop|>Groups|"):(#item2 = "<On Stop|>Groups|");#allitems += #item2;
+  
+      mnu_grp_loop = 1;
+      loop(16,
+  
+        mnu_grp_loop == 16 ? #item2 += "<";
+        gmem[16*256 + 10 + mnu_grp_loop] == 1 ? ( //Gruppe schon an ?
+          mnu_grp_loop == Link_Group ? ( //ist selbst in der gruppe
+                  #item2 = "!Joins Group ";
+          ):(
+              #item2 = "Add to Group ";
+          );
+        ):(
+          #item2 = "Start Group ";
+        );
+      mnu_grp_loop == 1 ? #item2 += "01";
+      mnu_grp_loop == 2 ? #item2 += "02";
+      mnu_grp_loop == 3 ? #item2 += "03";
+      mnu_grp_loop == 4 ? #item2 += "04";
+      mnu_grp_loop == 5 ? #item2 += "05";
+      mnu_grp_loop == 6 ? #item2 += "06";
+      mnu_grp_loop == 7 ? #item2 += "07";
+      mnu_grp_loop == 8 ? #item2 += "08";
+      mnu_grp_loop == 9 ? #item2 += "09";
+      mnu_grp_loop == 10 ? #item2 += "10";
+      mnu_grp_loop == 11 ? #item2 += "11";
+      mnu_grp_loop == 12 ? #item2 += "12";
+      mnu_grp_loop == 13 ? #item2 += "13";
+      mnu_grp_loop == 14 ? #item2 += "14";
+      mnu_grp_loop == 15 ? #item2 += "15";
+      mnu_grp_loop == 16 ? #item2 += "16";
+      
+      #item2 += "|";
+      #allitems += #item2; //sprintf(#temp, '%f',3); 
+      mnu_grp_loop += 1;
+      );
+      
+      link_group ? (#allitems += "|<Delete Group ";#allitems += sprintf(#, "%d", link_group);#allitems += "|"):#allitems += "|<#Delete Group|";
+  
+      //#allitems += "<#MENU|";
+     #allitems += ">Scaling|";
+     zoom_off == 0 ? (#item2 = "!Automatic Scaling|"):(#item2 = "Automatic scaling|");#allitems += #item2;
+     zoom_off == 1 ? (#item2 = "<!No scaling|"):(#item2 = "<No scaling|");#allitems += #item2;
+     
+
+     //#allitems += ">Dig.EQ Oversampling|";
+     #allitems += ">Oversampling|";
+     #srate = sprintf(#,"%i",srate);
+      OS == 1 ? #allitems += "!OFF " : #allitems += "OFF "; #allitems += "("; #allitems += #srate; #allitems +=")|";
+     #srate = sprintf(#,"%i",srate*2);
+      OS == 2 ? #allitems += "!2x " : #allitems += "2x "; #allitems += "("; #allitems += #srate; #allitems +=")|";
+     #srate = sprintf(#,"%i",srate*4);
+      OS == 4 ? #allitems += "!4x " : #allitems += "4x "; #allitems += "("; #allitems += #srate; #allitems +=")|";
+     #srate = sprintf(#,"%i",srate*8);
+      OS == 8 ? #allitems += "<!8x " : #allitems += "<8x "; #allitems += "("; #allitems += #srate; #allitems +=")|";
+      
+     #allitems += ">Tooltips|";
+     tt_time == -1 ? #allitems += "!Off|" : #allitems += "Off|";
+     tt_time == 20 ? #allitems += "!Regular|" : #allitems += "Regular|";
+     tt_time == 60 ? #allitems += "!Slow|<" : #allitems += "Slow|<";
+     #allitems += "|Show Info/Help";
+     last_clicked_item = gfx_showmenu(#allitems);
+   );
+   );
+  
+   
+   last_clicked_item == 1 ? (while_playing == 0 ? (while_playing = 1):(while_playing = 0);caller=1;processing_update());
+   last_clicked_item == 2 ? (while_recording == 0 ? (while_recording = 1):(while_recording = 0);caller=1;processing_update());
+   last_clicked_item == 3 ? (while_stopped == 0 ? (while_stopped = 1):(while_stopped = 0);caller=1;processing_update());
+  
+    cgroup = last_clicked_item - 3;
+   last_clicked_item > 3 && last_clicked_item < 20 ? (
+      Link_Group != cgroup ? ( //eigene Linkgruppe NICHT angeklickt
+          gmem[16*256 + 10 + cgroup] == 0 ? ( // Gruppe noch frei
+              //gmem[16*64 + 10 + cgroup] = 1; Link_Group = cgroup; gmem[16*64 +27 + cgruop] = 1; //Gruppe Starten!
+              gmem[16*256 + 10 + cgroup] = 1;Link_Group = cgroup;group_update_S3();
+          ):(
+              Link_Group = cgroup;// Gruppe teilnehmen
+          );
+      ):( //Eigene Gruppe angeklickt
+            Link_Group = 0;
+      );
+   
+   );
+   
+    cgroup = last_clicked_item - 3 - 16;
+   last_clicked_item == 20 ? (
+     gmem[16*256 + 10 + Link_Group] = 0;Link_Group = 0;
+   );
+   
+   
+   
+   
+   last_clicked_item == 21 ? zoom_off = 0;
+   last_clicked_item == 22 ? zoom_off = 1;
+   
+   
+   last_clicked_item == 23 ? (slider42 = 0; caller = 1);
+   last_clicked_item == 24 ? (slider42 = 1; caller = 1);
+   last_clicked_item == 25 ? (slider42 = 2; caller = 1);
+   last_clicked_item == 26 ? (slider42 = 3; caller = 1);
+   //last_clicked_item == 24 ? (slider80 = 1; caller = 1);
+   
+   last_clicked_item == 27 ? tt_time = -1;
+   last_clicked_item == 28 ? tt_time = 20;
+   last_clicked_item == 29 ? tt_time = 60;
+   
+   last_clicked_item == 30 ? helpshow = 1;
+   
+   helpshow == 1 ? (
+   gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=0.7;
+   gfx_rect(menu_x,menu_y+0,310*zoom,110*zoom);
+   menu_x +=3;
+   gfx_r=0.9;gfx_g=0.9;gfx_b=0.9;gfx_a=1;
+   gfx_x = menu_x+3*zoom; gfx_y = menu_y+3*zoom;
+   gfx_drawstr("TUKAN STUDIOS Crush (Series 3)");
+   gfx_x = menu_x+3*zoom; gfx_y += 13*zoom;
+   gfx_drawstr("Version: "); gfx_drawnumber(VERSION,2);
+   gfx_x = menu_x+3*zoom; gfx_y += 20*zoom;
+   gfx_drawstr("Mouse modifier options:");
+   gfx_x = menu_x+3*zoom; gfx_y += 15*zoom;
+   gfx_drawstr("Fine tune knobs: [shift]");
+   gfx_x = menu_x+3*zoom; gfx_y += 13*zoom;
+   gfx_drawstr("Reset knobs: Doubleclick or [ctrl] ([cmd] on mac)");
+   gfx_x = menu_x+3*zoom; gfx_y += 13*zoom;
+   gfx_drawstr("Link knobs on visible instances: [win] ([ctrl] on mac)");
+   gfx_x = menu_x+3*zoom; gfx_y += 13*zoom;
+   gfx_drawstr("Activate number typing: Right click");
+   );
+   
+   
+   ////////////////////////////////////////// ENDE MENU MENU MENU ////////////////////////////////////////////////
+
+   
+
+
+
+
+
+
+
+mouseClick == -1 ? startslot = -1;
+mouse_wheel = 0;
+
+show_tt();
+quicklink_code();
+show_numberfield();
+
+
+group_check_gfx();
+gmem[16*256 + 10 + link_group] != 1 ? link_group = 0;
+caller == 1 ? (
+  parameters_update_on == 0 ? (
+    parameters_update();
+  );
+);
+
+
+): gfx_ext_flags == 1 ? (
+rgb(40,40,40);
+gfx_rect(0,0,gfx_w,gfx_h);
+
+zoom = gfx_w / 55;
+gfx_setfont(2,"Arial",10*zoom,'b');
+
+
+!general_bypass ? (
+rgb(100,255,100);
+gfx_x = 3*zoom; gfx_y = 5*zoom;
+gfx_drawstr("CRUSH");
+);
+
+general_bypass ? (
+gfx_x = 3*zoom; gfx_y = 5*zoom;
+rgb(250,25,0);
+gfx_drawstr("BYPASS");
+);
+
+      rgb_palette(Link_group);
+      #mini_group = sprintf(#, "%i", Link_Group);
+      gfx_measurestr(#mini_group, mini_w, mini_h);
+      gfx_x = gfx_w - mini_w - 2*zoom; gfx_y = 5*zoom;
+      Link_Group ? (
+        //link_group_master == 1 ? (green()):(red());
+        gfx_drawstr(#mini_group);
+      );
+      
+mouseclick == 1 && shift ? (slider41 == 0 ? slider41 = 1 : slider41 = 0; caller = 1);
+      
+);
+
+
