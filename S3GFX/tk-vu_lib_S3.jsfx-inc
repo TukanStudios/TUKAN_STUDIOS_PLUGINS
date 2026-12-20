@@ -71,7 +71,7 @@ function GR_mnMetersample(meterIn) //Mom = speed
 this.smpL = abs(MeterIn);
 
 This.peak_db_old = this.peak_db;
-this.peak_db = max(this.peak_db-(40/srate), log(abs(this.smpl))*(20/log(10)));
+this.peak_db = min(1,min(1+0*this.peak_db+(40/srate), log(abs(this.smpl))*(20/log(10))));
 This.peak_db > this.peak_hold_db ? (This.peak_hold_cnt += 1);
 This.peak_hold_cnt >= srate/2 ? (this.peak_hold_db = 0; this.peak_hold_cnt=0);
 This.peak_db < this.peak_hold_db ? (AA +=1; this.peak_hold_db = this.peak_db; this.peak_hold_cnt=0);
