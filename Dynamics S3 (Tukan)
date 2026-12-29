@@ -127,7 +127,7 @@ slider104:0<0,1,1{Plugin on, Plugin Bypassed}>-General Bypass
 
 
 filename:0,S3GFX/SC_VU1.png
-filename:1,S3GFX/VU_Frame.png
+filename:1,S3GFX/VU_Frame2.png
 filename:2,S3GFX/S3Buttong.png
 filename:3,S3GFX/XX-S3Buttonr.png
 filename:4,S3GFX/S3LEDs.png
@@ -174,7 +174,10 @@ filename:44,S3GFX/FairOutgain.png
 filename:45,S3GFX/FairHPF.png
 filename:46,S3GFX/FairKnee.png
 filename:47,S3GFX/FairIngain.png
-
+filename:48,S3GFX/S3DYN2_VU.png
+filename:49,S3GFX/VU_Shadow.png
+filename:50,S3GFX/Transtparent_Black_VU.png
+filename:51,S3GFX/S3DYN_VU.png
 //import S2GFX/cookdsp.jsfx-inc
 //import S2GFX/VT_Filters.jsfx-inc
 import S3GFX/Klones.jsfx-inc
@@ -190,6 +193,7 @@ import S3GFX/tk-Comp_Lib_S3.jsfx-inc
 //import S2GFX/ebur128.jsfx-inc
 import S3GFX/cookdsp.jsfx-inc
 import S3GFX/VT_Filters.jsfx-inc
+import S3GFX/tk_gui_tools_S3.jsfx-inc
 
 options:no_meter
 //options:gfx_hz=60
@@ -201,6 +205,8 @@ in_pin:SC L
 in_pin:SC R
 out_pin:OUT L
 out_pin:OUT R
+
+
 
 @init
 
@@ -2122,6 +2128,9 @@ function initialize_everything() (
   
   NC76.NC76_Init();
   NC76_GR.mn_meter_init();
+  
+  newVU.vu_meter_init(0,1);
+  newVU76.vu_meter_init(0,1);
   /// 124
   // continue @init:
   tables_ready = 0;
@@ -2599,46 +2608,50 @@ ext_gr_meter += ratio2db(hold_max_gr);
 function Modul2_SPL () ( ///////////////////////////// LA
 
 Modul2.on && !general_bypass ? (
-!LA_First ? (
-NC76.NC76_sample(1, spl0, spl1);
-NC76.bypass ? NC76.grv = 1;
-ext_gr_meter += ratio2db(NC76.grv);
-tone = cos(pos) *  NC76.grv;
-NC76_GR.GR_mnmetersample(NC76.bypass ? 0 : tone);
-);
-
-LA.on ? (
-comp.LACompressor_processSampleStereo(spl0, spl1);
-hold_max_gr = min(hold_max_gr, comp.gr);
-    Meter_in_Modul == 2 ? (
-      MY_GR = min(1,comp.gr);//10*log(min(left.feedback_gr, right.feedback_gr));
-      MY_GR_db = ratio2db(MY_GR);
+    !LA_First ? (
+        NC76.NC76_sample(1, spl0, spl1);
+        NC76.bypass ? NC76.grv = 1;
+        ext_gr_meter += ratio2db(NC76.grv);
+        //tone = cos(pos) *  NC76.grv;
+        //NC76_GR.GR_mnmetersample(NC76.bypass ? 0 : tone);
+        NC76_GR.GR_mnmetersample(NC76.bypass ? 0 : NC76.grv);
+        newVU76.feed_VU_meter(NC76.bypass ? 0 : NC76.grv);
     );
-spl0 = comp.y1;
-spl1 = comp.y2;
-ext_gr_meter += ratio2db(comp.gr);
-):(
-    Meter_in_Modul == 2 ? (
-        MY_GR = 0;//10*log(min(left.feedback_gr, right.feedback_gr));
-        MY_GR_db = ratio2db(MY_GR);
+    
+    LA.on ? (
+    comp.LACompressor_processSampleStereo(spl0, spl1);
+    hold_max_gr = min(hold_max_gr, comp.gr);
+        Meter_in_Modul == 2 ? (
+          MY_GR = min(1,comp.gr);//10*log(min(left.feedback_gr, right.feedback_gr));
+          MY_GR_db = ratio2db(MY_GR);
+        );
+    spl0 = comp.y1;
+    spl1 = comp.y2;
+    ext_gr_meter += ratio2db(comp.gr);
+    ):(
+        Meter_in_Modul == 2 ? (
+            MY_GR = 0;//10*log(min(left.feedback_gr, right.feedback_gr));
+            MY_GR_db = ratio2db(MY_GR);
+        );
+    ); //on ?
+    
+    LA_First ? (
+        NC76.NC76_sample(1, spl0, spl1);
+        NC76.bypass ? NC76.grv = 1;
+        ext_gr_meter += ratio2db(NC76.grv);
+        //tone76 = cos(pos) *  NC76.grv;
+        NC76_GR.GR_mnmetersample(NC76.bypass ? 0 : NC76.grv);
+        newVU76.feed_VU_meter(NC76.grv);
     );
-); //on ?
-
-LA_First ? (
-NC76.NC76_sample(1, spl0, spl1);
-NC76.bypass ? NC76.grv = 1;
-ext_gr_meter += ratio2db(NC76.grv);
-tone = cos(pos) *  NC76.grv;
-NC76_GR.GR_mnmetersample(NC76.bypass ? 0 : tone);
-);
-
-):(
-    Meter_in_Modul == 2 ? (
-        MY_GR = 0;//10*log(min(left.feedback_gr, right.feedback_gr));
-        MY_GR_db = ratio2db(MY_GR);
+    
+    ):(
+        Meter_in_Modul == 2 ? (
+            MY_GR = 0;//10*log(min(left.feedback_gr, right.feedback_gr));
+            MY_GR_db = ratio2db(MY_GR);
+        );
+        NC76_GR.GR_mnmetersample(0);
+        newVU76.feed_VU_meter(0);
     );
-    NC76_GR.GR_mnmetersample(0);
-);
 
 );
 
@@ -2984,15 +2997,15 @@ Modul10== 10 ? Modul10_SPL();
 
 
 
-
 //meter_L.mnmetersample(MY_spl0*meter_calibration);
 //meter_R.mnmetersample(MY_spl1*meter_calibration);
 
 Meter_in_Modul ? (
 tone = cos(pos) *  MY_GR;
-meter_GR.GR_mnmetersample(tone);//min(left.feedback_gr, right.feedback_gr));
+meter_GR.GR_mnmetersample(my_gr);//tone);//min(left.feedback_gr, right.feedback_gr));
 pos=pos+adj;
 (pos >= 2.0*$pi) ? pos -= 2.0*$pi;
+NewVU.feed_VU_meter(MY_GR);
 );
 
 
@@ -3244,6 +3257,71 @@ function frontcolor() (rgb(230,230,230));
   
 
 
+function draw_vu_meter_noblit(x_,y_,size_,frame_r,frame_g,frame_b,image_)
+local (memr,memg,memb,x,y,size,cx,cy,m,level,alpha,px1,py1,px2,py2,r,tmp_loop)
+(
+    memr = gfx_r; memg = gfx_g; memb = gfx_b;
+    gfx_r = frame_r/255;
+    gfx_g = frame_g/255;
+    gfx_b = frame_b/255;
+    
+    gfx_setimgdim(120, gfx_w,gfx_h);
+    gfx_dest = 120;
+    //black(); rgb(200,200,200);
+    //gfx_rect(0,0,gfx_w,gfx_h);
+    size = size_*TK_GUI_Scaling; //scale size
+    x = x_*TK_GUI_Scaling; // scale x
+    y = y_*TK_GUI_Scaling; // scale y
+    set_xy(x_-1,y_); // set position for background png
+    image_ > -1 ? gfx_blit(image_,(size/492)/1.1,0,0,0,543,245); // draw background png
+    
+    level = this.nd_posL; // get needle position from meter feeder
+    r = size*0.5;//size*.56; // radius
+    cx = x+size/1.95; // 2.05 center x of needle
+    cy = y+size*0.55; //65 center y of needle
+    
+    //level <= 1 ? alpha = 0.628 + 0.167 * (level^1.37); // calculate angle
+    level <= 1 ? alpha = 0.628 + 0.167 * (level^1.3); // calculate angle
+    //level > 1 ? alpha = 0.628 + 0.165 * (level^1.13); // calculate angle
+    level > 1 ? alpha = 0.628 + 0.165 * (level^1.17); // calculate angle
+    ax = cos(alpha*2*$pi);// calculate angle
+    ay = sin(alpha*2*$pi);// calculate angle
+    
+    px1 = cx+0*r*ax; // 4 coordinate for the needle
+    py1 = cy+0*r*ay;
+    px2 = cx+r*ax;
+    py2 = cy+r*ay;
+    
+  
+    
+    
+    gfx_r = VR_needle_color_r;
+    gfx_g = VR_needle_color_g;
+    gfx_b = VR_needle_color_b;
+    tmp_loop = 0;
+    loop(4*TK_GUI_Scaling,
+      gfx_line(px1+tmp_loop, py1,  px2+tmp_loop,py2);
+      tmp_loop += 0.25;
+    );
+    /*
+    gfx_r = frame_r/255;
+    gfx_g = frame_g/255;
+    gfx_b = frame_b/255;
+    draw_rect(x/TK_GUI_Scaling-18,y/TK_GUI_Scaling-18,36+size/TK_GUI_Scaling,36+size*0.454/TK_GUI_Scaling,20);
+    */
+    orange();
+    gfx_circle(cx,cy,10,1);
+gfx_dest = -1;
+
+//gfx_x = x; gfx_y = y;
+//gfx_blit(120,1,0,x,y,size,size*0.454);
+
+    gfx_r = memr; gfx_g=memg; gfx_b = memb;
+);
+
+
+                    
+
 gfx_ext_flags == 0 ? (
 
 
@@ -3257,7 +3335,30 @@ gfx_rect(155*zoom, 55*zoom, 1080*zoom, 310*zoom,0);
 //meter_R.mnmetergfx(zoom, 355*zoom, 215*zoom, gfx_meterback,Meter_mode);
 gr_meter_x = 585*zoom; GR_meter_y = 150*zoom;
 Meter_in_Modul = 1;
+
+meter124 ? (
 meter_GR.mnGRmetergfx(zoom*1.2, gr_meter_x, gr_meter_y, gfx_meterback,Meter124);
+):(
+TK_GUI_Scaling = zoom;
+NewVU.Set_VR_needle_color(100,100,100);
+//draw_vu_background(587,160,220,48);//604,120+LA_Offset,200,48);
+gfx_dest = 120;
+black();
+gfx_rect(0,0,gfx_w,gfx_h);
+set_xy(gr_meter_x/zoom+3,GR_Meter_y/zoom-10);
+gfx_blit(51,zoom*0.5,0);
+gfx_dest = -1;
+draw_vu_background(gr_meter_x/zoom+26,GR_Meter_y/zoom+10, 180,50);
+rgb(80,80,80);
+set_xy(687,212); fontsize(20);
+gfx_dest = 120; gfx_drawstr("VU");
+//gfx_a = 0.5; draw_vu_background(604,120+LA_Offset,200,49); gfx_a = 1;
+newVU.draw_vu_meter_noblit(gr_meter_x/zoom-1,GR_Meter_y/zoom+10, 220, 0,0,0, -1);
+set_xy(gr_meter_x/zoom+9,GR_Meter_y/zoom-10);
+gfx_blit(120,1,0, gr_meter_x+9*zoom,GR_Meter_y-10*zoom, 215*zoom,130*zoom);
+);
+
+
 Modul1.on && !general_bypass ? gfx_a = 0 : gfx_a = 0.3;
 black(); gfx_rect(gr_meter_x, gr_meter_y, 192*zoom*1.2, 92*zoom*1.2);
 gfx_a = 1;
@@ -3505,11 +3606,24 @@ gfx_rect(205*zoom, 55*zoom+LA_Offset*zoom, 980*zoom, 230*zoom,0);
 //meter_R.mnmetergfx(zoom, 355*zoom, 215*zoom, gfx_meterback,Meter_mode);
 gr_meter_x = 604*zoom; GR_meter_y = 120*zoom+LA_Offset*zoom;
 Meter_in_Modul = 2;
-meter_GR.mnGRmetergfx(zoom, gr_meter_x, gr_meter_y, gfx_meterback,MeterLA);
+MeterLA ? (
+meter_GR.mnGRmetergfx(zoom*1.05, gr_meter_x, gr_meter_y, gfx_meterback,MeterLA);
+):(
+TK_GUI_Scaling = zoom;
+NewVU.Set_VR_needle_color(100,100,100);
+draw_vu_background(604,120+LA_Offset,200,48);
+draw_vu_background(609,125+LA_Offset,184,50);
+rgb(80,80,80);
+set_xy(690,175+LA_Offset); fontsize(20);
+gfx_dest = 120; gfx_drawstr("VU");
+gfx_a = 0.5; draw_vu_background(604,120+LA_Offset,200,49); gfx_a = 1;
+newVU.draw_vu_meter(604,120+LA_Offset, 192, 0,0,0, -1);
 Modul2.on && LA.on && !general_bypass ? gfx_a = 0 : gfx_a = 0.3;
 black(); gfx_rect(gr_meter_x, gr_meter_y, 192*zoom, 92*zoom);
 gfx_a = 1;
-gfx_x = gr_meter_x-2*zoom; gfx_y = gr_meter_y-3*zoom; gfx_blit(1,0.5*zoom,0);
+//gfx_x = gr_meter_x-2*zoom; gfx_y = gr_meter_y-3*zoom; gfx_a = 0.5; gfx_blit(1,0.5*zoom,0); gfx_a = 1;
+);
+gfx_x = gr_meter_x-6*zoom; gfx_y = gr_meter_y-8*zoom; gfx_a = 1; gfx_blit(1,0.51*zoom,0); gfx_a = 1;
 
 
 LA_Reduct.parameter_config     (9,       50,        0,    100,  880,  130+LA_Offset,  180, 200,    1.2,  16);
@@ -3713,7 +3827,7 @@ rgb(60,60,60);
                    NC76_Attack.parameter_config     (97,       100,        20,    800,  690,  110+LA_Offset,  96, 128,    0.9,  17);
                    #S3_tt1 = "actually fast to super fast";
                    NC76_Attack.pot_tt(1);
-                   NC76_Attack.pot(1,1); // active (2 = int) .. nachkomme
+                   NC76_Attack.rev_pot(1,1); // active (2 = int) .. nachkomme
                    Black();
                          gfx_setfont(3,"Arial",14*zoom,'b');
                          #S3Label = "ATTACK";//#, "%.2f", scaled_slider);//"ATTACK";
@@ -3740,7 +3854,7 @@ rgb(60,60,60);
                   NC76_Release.parameter_config     (98,       250,        10,   1100,  690,  195+LA_Offset,  96, 128,    0.9,  17);
                   #S3_tt1 = "yes, the release speed setting";
                   NC76_Release.pot_tt(1);
-                  NC76_Release.pot(1,1); // active (2 = int) .. nachkomme
+                  NC76_Release.rev_pot(1,1); // active (2 = int) .. nachkomme
                   Black();
                         gfx_setfont(3,"Arial",14*zoom,'b');
                         #S3Label = "RELEASE";//#, "%.2f", scaled_slider);//"Release";
@@ -3774,12 +3888,28 @@ rgb(60,60,60);
                 gfx_setfont(4,"Arial",28*zoom,'b');
                 gfx_drawstr("NC - 76");
                 black();
-                gr_meter_x = 874*zoom; GR_meter_y = 120*zoom+LA_Offset*zoom;
+                gr_meter_x = 877*zoom; GR_meter_y = 120*zoom+LA_Offset*zoom;
+                
+                Meter76 ? (
                 NC76_GR.mnGRmetergfx(zoom, gr_meter_x, gr_meter_y, gfx_meterback,Meter76);
+                ):(
+                TK_GUI_Scaling = zoom;
+                NewVU.Set_VR_needle_color(100,100,100);
+                draw_vu_background(877,120+LA_Offset,200,48);
+                draw_vu_background(881,125+LA_Offset,184,50);
+                rgb(80,80,80);
+                set_xy(963,175+LA_Offset); fontsize(20);
+                gfx_dest = 120; gfx_drawstr("VU");
+                gfx_a = 0.5; draw_vu_background(607,120+LA_Offset,200,49); gfx_a = 1;
+                newVU76.draw_vu_meter(877,120+LA_Offset, 192, 0,0,0, -1);
                 Modul2.on && !NC76.bypass && !general_bypass ? gfx_a = 0 : gfx_a = 0.3;
                 black(); gfx_rect(gr_meter_x, gr_meter_y, 192*zoom, 92*zoom);
+                );
+                
+                //Modul2.on && !NC76.bypass && !general_bypass ? gfx_a = 0 : gfx_a = 0.3;
+                //black(); gfx_rect(gr_meter_x, gr_meter_y, 192*zoom, 92*zoom);
                 gfx_a = 1;
-                gfx_x = gr_meter_x-2*zoom; gfx_y = gr_meter_y-3*zoom; gfx_blit(1,0.5*zoom,0);        
+                gfx_x = gr_meter_x-6*zoom; gfx_y = gr_meter_y-8*zoom; gfx_blit(1,0.505*zoom,0);        
                 
                 gfx_setfont(1); rgb(190,190,190);
                 S3Button(102, 0, 0, 925, 232+LA_Offset, 2); //slider, onvalue, toggle to 0, posx, posy, png 
@@ -5498,7 +5628,30 @@ lightgrey();
 black();
 gr_meter_x = 185*zoom; GR_meter_y = 130*zoom;
 Meter_in_Modul = 6;
+
+slider62 ? (
 meter_GR.mnGRmetergfx(zoom, gr_meter_x, gr_meter_y, gfx_meterback,slider62);
+):(
+TK_GUI_Scaling = zoom;
+NewVU.Set_VR_needle_color(100,100,100);
+//draw_vu_background(587,160,220,48);//604,120+LA_Offset,200,48);
+gfx_dest = 120;
+black();
+gfx_rect(0,0,gfx_w,gfx_h);
+set_xy(gr_meter_x/zoom+3,GR_Meter_y/zoom-10);
+gfx_blit(51,zoom*0.5,0);
+gfx_dest = -1;
+draw_vu_background(gr_meter_x/zoom+13,GR_Meter_y/zoom+6, 165,50); //varivu
+rgb(80,80,80);
+set_xy(268,182); fontsize(20);
+gfx_dest = 120; gfx_drawstr("VU");
+//gfx_a = 0.5; draw_vu_background(604,120+LA_Offset,200,49); gfx_a = 1;
+newVU.draw_vu_meter_noblit(gr_meter_x/zoom-1,GR_Meter_y/zoom+10, 185, 0,0,0, -1);
+set_xy(gr_meter_x/zoom+9,GR_Meter_y/zoom-10);
+gfx_blit(120,1,0, gr_meter_x+9*zoom,GR_Meter_y-10*zoom, 170*zoom,110*zoom);
+);
+
+
 Modul6.on && !general_bypass ? gfx_a = 0 : gfx_a = 0.3;
 black(); gfx_rect(gr_meter_x, gr_meter_y, 192*zoom, 92*zoom);
 gfx_a = 1;
@@ -5574,7 +5727,7 @@ gfx_x = gr_meter_x-3*zoom; gfx_y = gr_meter_y-16*zoom; gfx_blit(5,0.6*zoom,0);
   
   gfx_x = KLTimes.xIn*zoom+37*zoom; gfx_y = KLTimes.yIn *zoom + 202*zoom; gfx_drawstR("POWER");
   
-  gfx_setfont(3,"Arial",11*zoom,'b'); KLTimes.size = 240;
+  gfx_setfont(3,"Arial",11*zoom,'b'); //KLTimes.size = 240;
   #S3Label = "1";//"60050A";//#, "%.2f", scaled_slider);//"ATTACK";
   KLTimes.knoblabel(295, 0.9); // position in deg, space
   #S3Label = "2";//"60050A";//#, "%.2f", scaled_slider);//"ATTACK";
@@ -6633,7 +6786,6 @@ Deesser_Thr.pot(1,-1); // active (2 = int) .. nachkomme
 
 
 
-
 ////////////////////////////////// PLUGIN GENERAL ---
 gfx_x = 12*zoom; gfx_y = 385*zoom;
 gfx_blit(32,zoom*1,0);
@@ -6777,6 +6929,8 @@ startslot > -1 ? (
       generics_push(8, Modul8);
       generics_push(9, Modul9);
       generics_push(10, Modul10);
+      
+      last_clicked_slot = zielslot;
      
   ):(
     last_clicked_slot = startslot;

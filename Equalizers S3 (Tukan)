@@ -138,7 +138,10 @@ filename:38,S3GFX/Graphic2.png
 filename:39,S3GFX/TEQBlue.png
 filename:40,S3GFX/TEQLila.png
 filename:41,S3GFX/TEQBlack.png
-
+filename:42,S3GFX/S3DYN_VU.png
+filename:43,S3GFX/VU_Shadow.png
+filename:44,S3GFX/Transtparent_Black_VU.png
+filename:45,S3GFX/S3DYN2_VU.png
 
 import S3GFX/tk_lib 256_S3.jsfx-inc
 import S3GFX/tk-vu_lib_S3.jsfx-inc
@@ -146,6 +149,7 @@ import S3GFX/spectrum_s3.jsfx-inc
 import S3GFX/svf_filter.jsfx-inc
 import S3GFX/firhalfband.jsfx-inc
 import S3GFX/tk-Comp_Lib_S3.jsfx-inc
+import S3GFX/tk_gui_tools_S3.jsfx-inc
 
 
 options:no_meter
@@ -979,8 +983,8 @@ function initialize_everything() (
   mn_meter_reinit(61);
   meter_L.mn_meter_init();
   meter_R.mn_meter_init();
-
-  
+  newVU.vu_meter_init(0,0);
+  newVu.reset_meter();
   
   __memory_Index__ = new_memory_inx;
   
@@ -1462,6 +1466,7 @@ caller == 1 ? (
 
 @sample
 
+
     
 
 function modul1_SPL () (
@@ -1762,11 +1767,14 @@ DO_OVERSAMPLE ? (
   spl1 = firR0.do_FIR_filter(y2, y3); 
 );
 
-Meter_visible ? (
+//Meter_visible ? (
 meter_cal_rat = db2ratio(-meter_calibration);
-meter_L.mnmetersample(MY_spl0*meter_cal_rat);
-meter_R.mnmetersample(MY_spl1*meter_cal_rat);
-);
+NewVU.feed_VU_meter(my_spl0*meter_cal_rat*2);//*meter_cal_rat);
+
+//meter_L.mnmetersample(MY_spl0*meter_cal_rat);
+//MY_SPL0 = db2ratio(0);
+//meter_R.mnmetersample(MY_spl1*meter_cal_rat);
+//);
 
 
 
@@ -2316,11 +2324,25 @@ white();
       gfx_meterback = 0;
       gr_meter_x = 980*zoom; GR_meter_y = 103*zoom;
       Meter_in_Modul = 1;
-      meter_L.mnGRmetergfx(zoom, gr_meter_x, gr_meter_y, gfx_meterback,Meter124);
+      //meter_L.mnGRmetergfx(zoom, gr_meter_x, gr_meter_y, gfx_meterback,Meter124);
+      
+      
+      TK_GUI_Scaling = zoom;
+      NewVU.Set_VR_needle_color(100,100,100);
+      draw_vu_background(gr_meter_x/zoom,gr_meter_y/zoom+3,200,42);
+      draw_vu_background(gr_meter_x/zoom+5,gr_meter_y/zoom+9,184,44);
+      rgb(80,80,80);
+      set_xy(gr_meter_x/zoom+80,gr_meter_y/zoom+60); fontsize(20);
+      gfx_dest = 120; gfx_drawstr("VU");
+      gfx_a = 0.5; draw_vu_background(gr_meter_x/zoom,gr_meter_y/zoom+3,200,43); gfx_a = 1;
+      newVU.draw_vu_meter(gr_meter_x/zoom,gr_meter_y/zoom+3, 192, 0,0,0, -1);
+
+      
+      
       Modul1.on && !general_bypass ? gfx_a = 0 : gfx_a = 0.3;
       black(); gfx_rect(gr_meter_x, gr_meter_y, 192*zoom, 92*zoom);
       gfx_a = 1;
-      gfx_x = gr_meter_x-3*zoom; gfx_y = gr_meter_y-1*zoom; gfx_blit(1,0.5*zoom,0);      
+      gfx_x = gr_meter_x-3*zoom; gfx_y = gr_meter_y-3*zoom; gfx_blit(1,0.5*zoom,0);      
       
       
       
@@ -2653,8 +2675,8 @@ grf_x = 445*zoom; grf_y = 55*zoom; grf_w = 800*zoom; grf_h = 490*zoom;
 //actual_height = gfx_h;
 gfx_a = 1;
 
-gfx_setimgdim(121, gfx_w,gfx_h);
-gfx_dest=121;
+gfx_setimgdim(122, gfx_w,gfx_h);
+gfx_dest=122;
 gfx_r=gfx_g=gfx_b=0;
 gfx_x=grf_x;gfx_y=grf_y;
 gfx_rect(0, 0, gfx_w, gfx_h);
@@ -2805,7 +2827,7 @@ gfx_dest=-1;
 //gfx_r=gfx_g=gfx_b=0;
 gfx_x=grf_x;gfx_y=grf_y; gfx_a = 1;
 //gfx_rect(gfx_x, gfx_y, grf_w, grf_h);
-gfx_blit(121,1,0,0,0,grf_w,grf_h);
+gfx_blit(122,1,0,0,0,grf_w,grf_h);
 
 rgb(200,200,200);
 gfx_rect(grf_x-1,grf_y,grf_w,grf_h,0);
@@ -3090,9 +3112,6 @@ circle_clicked == 2 ? (
 
 
 
-
-
-
 modul10 == last_clicked_slot ? (
 Meter_visible = 1;
 gfx_x = 150*zoom; gfx_y=50*zoom;
@@ -3128,10 +3147,10 @@ gfx_a = 1;
          
 
            #S3_tt1 = "Boost the low frequencies";
-           #S3_tt2 = "(this filter is wider than the 'Atten.')";
+           #S3_tt2 = "(this filter is narrower than the 'Atten.')";
            EQT_LBoost.pot_tt(2);
            #S3_tt1 = "Attenuate the low frequencies";
-           #S3_tt2 = "(this filter is narrower than the 'Boost')";
+           #S3_tt2 = "(this filter is wider than the 'Boost')";
            EQT_LCut.pot_tt(2);
            #S3_tt1 = "Select the low frequencies";
            #S3_tt2 = "...don't be fooled by the numbers ;) - the filters are wider";
@@ -3196,8 +3215,6 @@ black();
       EQT_LBoost.knoblabel(tmp_loop, 0.95); // position in deg, space 
       tmp_loop += 28;
       );
-
-
 
 
 EQT_MeterCal.parameter_config     (81,       -18,        -36,    0,    1090,   75,  20, 61,    1.3,  31);
@@ -3487,11 +3504,23 @@ black();
 gfx_meterback = 0;
 gr_meter_x = 1020*zoom; GR_meter_y = 103*zoom;
 Meter_in_Modul = 10;
-meter_L.mnGRmetergfx(zoom, gr_meter_x, gr_meter_y, gfx_meterback,Meter124);
+
+//meter_L.mnGRmetergfx(zoom, gr_meter_x, gr_meter_y, gfx_meterback,Meter124);
+      TK_GUI_Scaling = zoom;
+      NewVU.Set_VR_needle_color(40,40,40);
+      draw_vu_background(gr_meter_x/zoom,gr_meter_y/zoom+3,200,45);
+      draw_vu_background(gr_meter_x/zoom+5,gr_meter_y/zoom+9,184,44);
+      rgb(70,60,60);
+      set_xy(gr_meter_x/zoom+80,gr_meter_y/zoom+60); fontsize(20);
+      gfx_dest = 120; gfx_drawstr("VU");
+      gfx_a = 0.5; draw_vu_background(gr_meter_x/zoom,gr_meter_y/zoom+3,200,43); gfx_a = 1;
+      newVU.draw_vu_meter(gr_meter_x/zoom,gr_meter_y/zoom+3, 192, 0,0,0, -1);
+
+
 Modul10.on && !general_bypass ? gfx_a = 0 : gfx_a = 0.3;
 black(); gfx_rect(gr_meter_x, gr_meter_y, 192*zoom, 92*zoom);
 gfx_a = 1;
-gfx_x = gr_meter_x-3*zoom; gfx_y = gr_meter_y-1*zoom; gfx_blit(1,0.5*zoom,0);      
+gfx_x = gr_meter_x-3*zoom; gfx_y = gr_meter_y-3*zoom; gfx_blit(1,0.5*zoom,0);      
 
 
 
@@ -3660,7 +3689,7 @@ startslot > -1 ? (
       generics_push(8, Modul8);
       generics_push(9, Modul9);
       generics_push(10, Modul10);
-     
+     last_clicked_slot = zielslot;
   ):(
     last_clicked_slot = startslot;
   );
